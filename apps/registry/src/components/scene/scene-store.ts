@@ -6,7 +6,11 @@ export const sceneState = {
   cam: -0.5,
   /** True while the pinned stage is on screen; the gate then frames the demo panel. */
   stage: false,
-  /** Demo panel center as NDC x, its vertical NDC center, and the ring diameter in px that frames it. */
+  /** Hero: ring diameter in px that frames the first screen, and its center as NDC. */
+  heroDia: 0,
+  heroX: 0,
+  heroY: 0,
+  /** Stage: demo panel center as NDC x, its vertical NDC center, and the ring diameter in px that frames it. */
   panelX: 0.33,
   panelY: 0,
   panelDia: 0,

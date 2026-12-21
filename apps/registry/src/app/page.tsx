@@ -2,7 +2,7 @@ import Link from "next/link";
 import { catalog, installCommand } from "@spanrail/catalog";
 import { validateUsage } from "@spanrail/mcp/src";
 import { CodeBlock } from "@/components/code-block";
-import { HeroCue } from "@/components/hero-cue";
+import { Lamp } from "@/components/lamp";
 import { HeroScrub } from "@/components/scene/hero-scrub";
 import { RailSceneLoader } from "@/components/scene/rail-scene-loader";
 import { ShowStory } from "@/components/show-story";
@@ -35,24 +35,22 @@ export default async function HomePage() {
       <RailSceneLoader />
       <HeroScrub />
       <div className="relative z-10">
-        <section id="hero-section" aria-labelledby="hero" className="mx-auto grid min-h-[calc(100dvh-3.5rem)] max-w-7xl content-center gap-8 px-4 pb-16 pt-6 sm:pt-12 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
-          <div className="min-w-0 space-y-8">
-            <div className="space-y-4 sm:space-y-5">
-              <h1 id="hero" className="font-display text-[clamp(2.6rem,9vw,6rem)] font-extrabold uppercase leading-[0.88] tracking-tight">
-                Your agent proposes. A human calls the cue.
-              </h1>
-              <p className="max-w-xl text-base text-ink-secondary sm:text-lg">
-                Eight accessible primitives for human-in-the-loop agent UIs, installable with the shadcn CLI. An MCP server lets your coding
-                agent look up the real props and rejects code that breaks them.
-              </p>
-            </div>
-            <div className="max-w-xl space-y-3">
-              <CodeBlock wrap label="Install a component" code={installCommand("approval-gate")} />
-              <CodeBlock wrap label="Give your agent the contracts" code={`claude mcp add spanrail --transport http ${SITE_URL}/mcp`} />
-            </div>
-            <p className="font-mono text-[13px] text-ink-secondary">Scroll. The camera follows the rail through all {catalog.length} cues.</p>
+        <section id="hero-section" aria-labelledby="hero" className="mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-7xl flex-col items-center justify-center gap-5 px-4 py-8 text-center">
+          <h1 id="hero" className="max-w-[9.4em] text-balance font-display text-[clamp(2.4rem,5.2vw,4.2rem)] font-extrabold uppercase leading-[0.92] tracking-tight">
+            Your agent proposes. A human calls the cue.
+          </h1>
+          <p className="max-w-xl text-base text-ink-secondary sm:text-lg">
+            Eight accessible primitives for human-in-the-loop agent UIs, installable with the shadcn CLI. An MCP server lets your coding agent
+            look up the real props and rejects code that breaks them.
+          </p>
+          <div className="w-full max-w-md space-y-3 text-left">
+            <CodeBlock wrap label="Install a component" code={installCommand("approval-gate")} />
+            <CodeBlock wrap label="Give your agent the contracts" code={`claude mcp add spanrail --transport http ${SITE_URL}/mcp`} />
           </div>
-          <HeroCue />
+          <p className="flex items-center gap-3 font-mono text-[13px] text-ink-secondary">
+            <Lamp state="standby" />
+            <span>Scroll to call the cue</span>
+          </p>
         </section>
 
         <div className="mx-auto max-w-7xl px-4 pb-10">

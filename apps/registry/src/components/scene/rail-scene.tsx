@@ -15,9 +15,13 @@ const RAIL = new THREE.Color(0x3a5260);
 const GAP = 16;
 const FIRST_GATE = 18;
 const START_Z = 8;
+/** The entry ring frames the first screen. The camera starts ENTRY_DIST in front of it and flies through it. */
+const ENTRY_Z = 0.5;
+const ENTRY_DIST = START_Z - ENTRY_Z;
 /** How far ahead of the camera the active gate holds. The gate is scaled so it frames the demo panel at this distance. */
 const HOLD = 9.5;
-const HALF_TAN = Math.tan((60 / 2) * (Math.PI / 180));
+const FOV = 60;
+const HALF_TAN = Math.tan((FOV / 2) * (Math.PI / 180));
 const camZ = (c: number) => -FIRST_GATE + HOLD - c * GAP;
 
 const PARTICLE_VERT = `
@@ -50,10 +54,11 @@ void main() {
 }`;
 
 /**
- * One fixed canvas behind the whole home page. A camera rides a rail through eight gates; scroll drives
- * where it is, the pointer bends nearby particles, and each gate goes from standby (orange) to go (cyan)
- * as the camera passes it. Budgeted for integrated GPUs: one context, dpr capped, no post-processing,
- * paused when the tab is hidden, a single static frame under prefers-reduced-motion.
+ * One fixed canvas behind the whole home page. A camera rides a rail through an entry ring and then eight gates.
+ * Scroll decides where it is, the pointer bends nearby particles, and each gate goes from standby (orange) to go
+ * (cyan) as its cue is called. Budgeted for integrated GPUs: one context, dpr capped, no post-processing, paused
+ * when the tab is hidden, a static frame under prefers-reduced-motion, and it steps its own quality down when
+ * frames run long.
  */
 export default function RailScene() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -87,41 +92,41 @@ export default function RailScene() {
       } catch {
         return;
       }
-      renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1 : 1.25));
+      const maxDpr = phone ? 1 : 1.25;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, maxDpr));
       renderer.setClearColor(BG, 1);
 
       const scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(BG, 0.018);
-      const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 220);
+      scene.fog = new THREE.FogExp2(BG, 0.016);
+      const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 220);
+      const world = new THREE.Group();
+      scene.add(world);
 
       const disposables: { dispose: () => void }[] = [];
       const track = <T extends { dispose: () => void }>(o: T): T => (disposables.push(o), o);
 
-      const world = new THREE.Group();
-      scene.add(world);
-
-      // Gates
+      // Gates: index 0 is the entry ring, 1..8 are the cues.
       const tickGeo = track(new THREE.BoxGeometry(0.035, 0.3, 0.035));
       const ringGeo = track(new THREE.TorusGeometry(3, 0.028, 8, 128));
       const haloGeo = track(new THREE.TorusGeometry(3, 0.1, 8, 128));
-      const gates = Array.from({ length: GATES }, (_, i) => {
+      const scratch = new THREE.Object3D();
+      const gates = Array.from({ length: GATES + 1 }, (_, i) => {
         const ringMat = track(new THREE.MeshBasicMaterial({ color: DIM.clone() }));
         const haloMat = track(new THREE.MeshBasicMaterial({ color: DIM.clone(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
         const g = new THREE.Group();
-        g.position.set(0, 0, -(FIRST_GATE + i * GAP));
+        g.position.set(0, 0, i === 0 ? ENTRY_Z : -(FIRST_GATE + (i - 1) * GAP));
         const ticks = new THREE.InstancedMesh(tickGeo, ringMat, 72);
-        const d = new THREE.Object3D();
         for (let t = 0; t < 72; t++) {
           const a = (t / 72) * Math.PI * 2;
-          d.position.set(Math.cos(a) * 3.42, Math.sin(a) * 3.42, 0);
-          d.rotation.set(0, 0, a + Math.PI / 2);
-          d.scale.set(1, t % 6 === 0 ? 1.7 : 1, 1);
-          d.updateMatrix();
-          ticks.setMatrixAt(t, d.matrix);
+          scratch.position.set(Math.cos(a) * 3.42, Math.sin(a) * 3.42, 0);
+          scratch.rotation.set(0, 0, a + Math.PI / 2);
+          scratch.scale.set(1, t % 6 === 0 ? 1.7 : 1, 1);
+          scratch.updateMatrix();
+          ticks.setMatrixAt(t, scratch.matrix);
         }
         g.add(new THREE.Mesh(ringGeo, ringMat), new THREE.Mesh(haloGeo, haloMat), ticks);
         world.add(g);
-        return { g, z: g.position.z, ringMat, haloMat, ticks };
+        return { g, ringMat, haloMat, ticks };
       });
 
       // Rails and sleepers
@@ -138,11 +143,12 @@ export default function RailScene() {
       const sleeperMat = track(new THREE.MeshBasicMaterial({ color: DIM }));
       const count = Math.floor(railLen / 1.2);
       const sleepers = new THREE.InstancedMesh(sleeperGeo, sleeperMat, count);
-      const dummy = new THREE.Object3D();
       for (let i = 0; i < count; i++) {
-        dummy.position.set(0, -1.74, 22 - i * 1.2);
-        dummy.updateMatrix();
-        sleepers.setMatrixAt(i, dummy.matrix);
+        scratch.position.set(0, 0, 22 - i * 1.2);
+        scratch.rotation.set(0, 0, 0);
+        scratch.scale.set(1, 1, 1);
+        scratch.updateMatrix();
+        sleepers.setMatrixAt(i, scratch.matrix);
       }
       world.add(sleepers);
 
@@ -188,57 +194,78 @@ export default function RailScene() {
       let t = 0;
       let last = performance.now();
       let cz = START_Z;
+      let prevCz = START_Z;
+      let fov = FOV;
       let px = 0;
       let py = 0;
-      let k = 1;
+      let gk = 1;
       let wx = 0;
       let wy = 0;
+      // Adaptive quality: step down if frames stay long.
+      let ema = 0.016;
+      let frames = 0;
+      let quality = 0;
 
       const draw = (dt: number) => {
         t += dt;
         px = THREE.MathUtils.damp(px, sceneState.pointerX, 3, dt);
         py = THREE.MathUtils.damp(py, sceneState.pointerY, 3, dt);
 
-        // The camera holds on the active gate, then flies through it to the next.
-        const base = START_Z + (camZ(-0.5) - START_Z) * sceneState.heroP;
+        // Hold on the active gate, then fly through it to the next.
+        const hp = sceneState.heroP;
+        const base = START_Z + (camZ(-0.5) - START_Z) * hp;
         const wantZ = base - (sceneState.cam + 0.5) * GAP;
+        prevCz = cz;
         cz = THREE.MathUtils.damp(cz, reduced ? START_Z : wantZ, 7, dt);
+        const speed = dt > 0 ? Math.abs(cz - prevCz) / dt : 0;
+        fov = THREE.MathUtils.damp(fov, FOV + Math.min(14, speed * 0.45), 6, dt);
+        if (Math.abs(camera.fov - fov) > 0.01) {
+          camera.fov = fov;
+          camera.updateProjectionMatrix();
+        }
 
-        // In the pinned stage the whole rail is offset and scaled so the active gate rings the demo panel.
-        const st = sceneState.stage && !reduced ? THREE.MathUtils.smoothstep(sceneState.heroP, 0.25, 1) : 0;
-        const halfH = HOLD * HALF_TAN;
-        const wantR = sceneState.panelDia > 0 ? (sceneState.panelDia / innerHeight) * halfH : 3;
-        const wantK = 1 + (wantR / 3 - 1) * st;
-        k = THREE.MathUtils.damp(k, wantK, 5, dt);
-        // Shift the projection, not the world, so the rail's vanishing point sits on the demo panel.
-        wx = THREE.MathUtils.damp(wx, sceneState.panelX * st, 5, dt);
-        wy = THREE.MathUtils.damp(wy, sceneState.panelY * st, 5, dt);
+        // Entry ring frames the first screen, then the active gate frames the demo panel. The scene is scaled with the
+        // gate and the projection (not the world) is shifted, so the rail converges on whatever the ring is framing.
+        const w = reduced ? 0 : THREE.MathUtils.smoothstep(hp, 0.2, 0.9);
+        const stageOn = sceneState.stage && !reduced;
+        const kEntry = sceneState.heroDia > 0 ? (sceneState.heroDia / innerHeight) * ((ENTRY_DIST * HALF_TAN)) / 3 : 1;
+        const kStage = stageOn && sceneState.panelDia > 0 ? (sceneState.panelDia / innerHeight) * (HOLD * HALF_TAN) / 3 : 1;
+        gk = THREE.MathUtils.damp(gk, kEntry + (kStage - kEntry) * w, 5, dt);
+        const tx = sceneState.heroX + ((stageOn ? sceneState.panelX : 0) - sceneState.heroX) * w;
+        const ty = sceneState.heroY + ((stageOn ? sceneState.panelY : 0) - sceneState.heroY) * w;
+        wx = THREE.MathUtils.damp(wx, tx, 5, dt);
+        wy = THREE.MathUtils.damp(wy, ty, 5, dt);
         camera.setViewOffset(innerWidth, innerHeight, -wx * innerWidth * 0.5, wy * innerHeight * 0.5, innerWidth, innerHeight);
-        const R = 3 * k;
+
+        const R = 3 * gk;
         for (const { r, s } of rails) r.position.set(s * 0.43 * R, -0.6 * R, r.position.z);
-        sleepers.scale.set(k, 1, 1);
-        sleepers.position.y = -0.6 * R + 1.7 - 1.74;
-        for (const gt of gates) gt.g.scale.setScalar(k);
+        sleepers.scale.set(gk, 1, 1);
+        sleepers.position.y = -0.6 * R + 1.7 - 1.74 + 0.04;
+        for (let i = 0; i < gates.length; i++) gates[i]!.g.scale.setScalar(i === 0 ? kEntry : gk);
 
-        camera.position.set(px * 0.35, (1.1 - 1.1 * st) + py * 0.25, cz);
-        camera.rotation.set(py * 0.025 - 0.07 * (1 - st), -px * 0.035, 0);
+        camera.position.set(px * 0.35, py * 0.25, cz);
+        camera.rotation.set(py * 0.025, -px * 0.035, 0);
 
+        // A gate goes from standby (orange) to go (cyan) as its cue is called: when the camera starts to leave it.
         let next = -1;
-        for (let i = 0; i < GATES; i++) if (cz > gates[i]!.z + 0.5) { next = i; break; }
+        for (let i = 0; i < gates.length; i++) {
+          const go = i === 0 ? hp > 0.08 : sceneState.cam > i - 1 + 0.1;
+          if (!go) { next = i; break; }
+        }
         const kk = 1 - Math.exp(-6 * dt);
-        for (let i = 0; i < GATES; i++) {
+        for (let i = 0; i < gates.length; i++) {
           const g = gates[i]!;
-          const passed = next === -1 || i < next;
-          target.copy(passed ? CYAN : i === next ? SPARK : DIM);
+          const go = next === -1 || i < next;
+          target.copy(go ? CYAN : i === next ? SPARK : DIM);
           g.ringMat.color.lerp(target, kk);
           g.haloMat.color.lerp(target, kk);
-          const wantO = passed ? 0.3 : i === next ? 0.24 + 0.14 * Math.sin(t * 4) : 0;
+          const wantO = go ? 0.3 : i === next ? 0.24 + 0.14 * Math.sin(t * 4) : 0;
           g.haloMat.opacity = THREE.MathUtils.lerp(g.haloMat.opacity, wantO, kk);
         }
-        uniforms.uK.value = k;
-        uniforms.uCam.value.copy(camera.position);
+        uniforms.uK.value = gk;
         uniforms.uTime.value = reduced ? 0 : t;
         uniforms.uMouse.value.set(px, py);
+        uniforms.uCam.value.copy(camera.position);
         renderer.render(scene, camera);
       };
 
@@ -247,11 +274,29 @@ export default function RailScene() {
         last = now;
         draw(dt);
         raf = requestAnimationFrame(loop);
+
+        // Step quality down once if the average frame stays over ~30ms: first pixel ratio, then half the particles.
+        ema += (dt - ema) * 0.05;
+        if (++frames > 90 && ema > 0.03 && quality < 2) {
+          frames = 0;
+          quality++;
+          if (quality === 1) {
+            renderer.setPixelRatio(1);
+            uniforms.uPx.value = 1;
+            size();
+          } else {
+            pGeo.setDrawRange(0, Math.floor(n / 2));
+          }
+        }
+      };
+      // Reduced motion: one static frame. Let colors and scale settle first so it matches the live scene's resting state.
+      const still = () => {
+        for (let i = 0; i < 40; i++) draw(0.05);
       };
       const run = () => {
         cancelAnimationFrame(raf);
         last = performance.now();
-        if (reduced) draw(0.016);
+        if (reduced) still();
         else raf = requestAnimationFrame(loop);
       };
 
@@ -262,7 +307,7 @@ export default function RailScene() {
       };
       const onResize = () => {
         size();
-        if (reduced) draw(0.016);
+        if (reduced) still();
       };
       const onLost = (e: Event) => {
         e.preventDefault();
@@ -275,8 +320,15 @@ export default function RailScene() {
       addEventListener("resize", onResize);
       canvas.addEventListener("webglcontextlost", onLost);
 
-      run();
-      canvas.style.opacity = "1";
+      // Compile shaders off the main thread where the browser supports it, then start drawing.
+      void renderer
+        .compileAsync(scene, camera)
+        .catch(() => {})
+        .then(() => {
+          if (disposed) return;
+          run();
+          canvas.style.opacity = "1";
+        });
 
       cleanup = () => {
         cancelAnimationFrame(raf);
@@ -292,14 +344,11 @@ export default function RailScene() {
       };
     };
 
-    // Keep the first paint and LCP free of GPU setup.
-    const hasIdle = "requestIdleCallback" in window;
-    const handle = hasIdle ? window.requestIdleCallback(start, { timeout: 300 }) : window.setTimeout(start, 250);
+    // The loader mounts this only once the main thread is idle, so GPU setup never competes with first paint.
+    start();
 
     return () => {
       disposed = true;
-      if (hasIdle) window.cancelIdleCallback(handle);
-      else clearTimeout(handle);
       cleanup();
     };
   }, []);

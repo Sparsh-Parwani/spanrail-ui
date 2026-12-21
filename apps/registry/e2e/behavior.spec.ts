@@ -63,3 +63,23 @@ test("llms.txt and registry JSON are served", async ({ request }) => {
   expect(item.ok()).toBe(true);
   expect((await item.json()).name).toBe("approval-gate");
 });
+
+test("home: scrolling the pinned story swaps the live cue and the jump buttons seek", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the pinned stage is desktop only; phones get the plain cue list");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const sheet = page.locator("#cue-sheet");
+  await expect(sheet).toBeVisible();
+  await page.evaluate(() => document.getElementById("cue-sheet")!.scrollIntoView());
+  await expect(page.getByText("Cue 01 of 08")).toBeVisible();
+  await page.getByRole("button", { name: /Cue 05: / }).click();
+  await expect(page.getByText("Cue 05 of 08")).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole("button", { name: /Cue 05: / })).toHaveAttribute("aria-current", "step");
+});
+
+test("home: reduced motion gets the plain readable cue list", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Optimistic toast" })).toBeVisible();
+  await expect(page.locator("[data-cue]")).toHaveCount(8);
+});
