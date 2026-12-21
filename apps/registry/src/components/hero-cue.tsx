@@ -22,12 +22,13 @@ export function HeroCue() {
   };
 
   return (
-    <div className="self-start rounded-lg border border-line bg-surface">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+    <div className="self-start">
+      <div className="flex items-center justify-between gap-3 border-y border-line py-3">
         <span className="font-mono text-[12px] text-ink-secondary">Cue 1 of 8 · approval-gate</span>
         <Lamp state={LAMP[state] ?? "standby"} />
       </div>
-      <div className="space-y-3 p-4">
+      <div className="space-y-3 pt-4">
+        <p className="text-[12px] text-ink-secondary">Sample data for the demo. Nothing is sent or executed.</p>
         <ApprovalGate
           toolName="issue_refund"
           agentName="support-agent"
