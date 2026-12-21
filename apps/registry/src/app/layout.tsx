@@ -4,13 +4,17 @@ import "@fontsource-variable/big-shoulders-display";
 import "@fontsource-variable/schibsted-grotesk";
 import "@fontsource-variable/jetbrains-mono";
 import { SiteNav } from "@/components/site-nav";
-import { REPO_URL } from "@/lib/site";
+import { REPO_URL, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
+const DESCRIPTION = "Eight accessible AI-governance components for shadcn, with an MCP server that validates what coding agents write.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: "Spanrail UI", template: "%s · Spanrail UI" },
-  description:
-    "Eight accessible AI-governance components for shadcn, with an MCP server that validates what coding agents write.",
+  description: DESCRIPTION,
+  openGraph: { type: "website", siteName: "Spanrail UI", title: "Spanrail UI", description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: "Spanrail UI", description: DESCRIPTION },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
