@@ -12,17 +12,20 @@ const SPARK = new THREE.Color(0xf2994a);
 const DIM = new THREE.Color(0x1b2d37);
 const RAIL = new THREE.Color(0x3a5260);
 
-const GAP = 14;
-const FIRST_GATE = 16;
+const GAP = 16;
+const FIRST_GATE = 18;
 const START_Z = 8;
-/** Camera z when the hero has fully scrolled away: just before the first cue is called. */
-const STORY_Z = -(FIRST_GATE - 0.4 * GAP);
+/** How far ahead of the camera the active gate holds. The gate is scaled so it frames the demo panel at this distance. */
+const HOLD = 9.5;
+const HALF_TAN = Math.tan((60 / 2) * (Math.PI / 180));
+const camZ = (c: number) => -FIRST_GATE + HOLD - c * GAP;
 
 const PARTICLE_VERT = `
-uniform float uTime; uniform float uSize; uniform float uPx; uniform vec2 uMouse; uniform vec3 uCam;
+uniform float uTime; uniform float uK; uniform float uSize; uniform float uPx; uniform vec2 uMouse; uniform vec3 uCam;
 attribute float aSeed; varying float vA; varying float vMix;
 void main() {
   vec3 p = position;
+  p.xy *= uK;
   p.z += uTime * (0.6 + aSeed * 0.8);
   p.z = mod(p.z + 150.0, 170.0) - 150.0;
   p.x += sin(uTime * 0.3 + aSeed * 20.0) * 0.4;
@@ -94,28 +97,43 @@ export default function RailScene() {
       const disposables: { dispose: () => void }[] = [];
       const track = <T extends { dispose: () => void }>(o: T): T => (disposables.push(o), o);
 
+      const world = new THREE.Group();
+      scene.add(world);
+
       // Gates
-      const ringGeo = track(new THREE.TorusGeometry(3, 0.05, 8, 96));
-      const haloGeo = track(new THREE.TorusGeometry(3, 0.24, 8, 96));
+      const tickGeo = track(new THREE.BoxGeometry(0.035, 0.3, 0.035));
+      const ringGeo = track(new THREE.TorusGeometry(3, 0.028, 8, 128));
+      const haloGeo = track(new THREE.TorusGeometry(3, 0.1, 8, 128));
       const gates = Array.from({ length: GATES }, (_, i) => {
         const ringMat = track(new THREE.MeshBasicMaterial({ color: DIM.clone() }));
         const haloMat = track(new THREE.MeshBasicMaterial({ color: DIM.clone(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
         const g = new THREE.Group();
-        g.position.set(0, 0.6, -(FIRST_GATE + i * GAP));
-        g.add(new THREE.Mesh(ringGeo, ringMat), new THREE.Mesh(haloGeo, haloMat));
-        scene.add(g);
-        return { z: g.position.z, ringMat, haloMat };
+        g.position.set(0, 0, -(FIRST_GATE + i * GAP));
+        const ticks = new THREE.InstancedMesh(tickGeo, ringMat, 72);
+        const d = new THREE.Object3D();
+        for (let t = 0; t < 72; t++) {
+          const a = (t / 72) * Math.PI * 2;
+          d.position.set(Math.cos(a) * 3.42, Math.sin(a) * 3.42, 0);
+          d.rotation.set(0, 0, a + Math.PI / 2);
+          d.scale.set(1, t % 6 === 0 ? 1.7 : 1, 1);
+          d.updateMatrix();
+          ticks.setMatrixAt(t, d.matrix);
+        }
+        g.add(new THREE.Mesh(ringGeo, ringMat), new THREE.Mesh(haloGeo, haloMat), ticks);
+        world.add(g);
+        return { g, z: g.position.z, ringMat, haloMat, ticks };
       });
 
       // Rails and sleepers
       const railLen = FIRST_GATE + GATES * GAP + 30;
       const railMat = track(new THREE.MeshBasicMaterial({ color: RAIL }));
       const railGeo = track(new THREE.BoxGeometry(0.07, 0.07, railLen));
-      for (const x of [-1.3, 1.3]) {
+      const rails = [-1, 1].map((s) => {
         const r = new THREE.Mesh(railGeo, railMat);
-        r.position.set(x, -1.7, -(railLen / 2) + 22);
-        scene.add(r);
-      }
+        r.position.set(s * 1.3, -1.7, -(railLen / 2) + 22);
+        world.add(r);
+        return { r, s };
+      });
       const sleeperGeo = track(new THREE.BoxGeometry(3.1, 0.05, 0.16));
       const sleeperMat = track(new THREE.MeshBasicMaterial({ color: DIM }));
       const count = Math.floor(railLen / 1.2);
@@ -126,7 +144,7 @@ export default function RailScene() {
         dummy.updateMatrix();
         sleepers.setMatrixAt(i, dummy.matrix);
       }
-      scene.add(sleepers);
+      world.add(sleepers);
 
       // Particles
       const n = phone ? 1400 : 3200;
@@ -145,6 +163,7 @@ export default function RailScene() {
       pGeo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
       const uniforms = {
         uTime: { value: 0 },
+        uK: { value: 1 },
         uSize: { value: 1.9 },
         uPx: { value: renderer.getPixelRatio() },
         uMouse: { value: new THREE.Vector2() },
@@ -155,7 +174,7 @@ export default function RailScene() {
       const pMat = track(new THREE.ShaderMaterial({ uniforms, vertexShader: PARTICLE_VERT, fragmentShader: PARTICLE_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
       const points = new THREE.Points(pGeo, pMat);
       points.frustumCulled = false;
-      scene.add(points);
+      world.add(points);
 
       const size = () => {
         renderer.setSize(innerWidth, innerHeight, false);
@@ -168,34 +187,58 @@ export default function RailScene() {
       const target = new THREE.Color();
       let t = 0;
       let last = performance.now();
-      let camZ = START_Z;
+      let cz = START_Z;
       let px = 0;
       let py = 0;
+      let k = 1;
+      let wx = 0;
+      let wy = 0;
 
       const draw = (dt: number) => {
         t += dt;
         px = THREE.MathUtils.damp(px, sceneState.pointerX, 3, dt);
         py = THREE.MathUtils.damp(py, sceneState.pointerY, 3, dt);
-        const wantZ = START_Z + (STORY_Z - START_Z) * sceneState.heroP + (GATES * GAP) * -sceneState.storyP;
-        camZ = THREE.MathUtils.damp(camZ, reduced ? START_Z : wantZ, 6, dt);
-        camera.position.set(px * 0.7 + Math.sin(t * 0.2) * 0.15, 1.1 + py * 0.35 + Math.cos(t * 0.17) * 0.08, camZ);
-        camera.lookAt(px * 1.6, 0.5 + py * 0.5, camZ - 18);
+
+        // The camera holds on the active gate, then flies through it to the next.
+        const base = START_Z + (camZ(-0.5) - START_Z) * sceneState.heroP;
+        const wantZ = base - (sceneState.cam + 0.5) * GAP;
+        cz = THREE.MathUtils.damp(cz, reduced ? START_Z : wantZ, 7, dt);
+
+        // In the pinned stage the whole rail is offset and scaled so the active gate rings the demo panel.
+        const st = sceneState.stage && !reduced ? THREE.MathUtils.smoothstep(sceneState.heroP, 0.25, 1) : 0;
+        const halfH = HOLD * HALF_TAN;
+        const wantR = sceneState.panelDia > 0 ? (sceneState.panelDia / innerHeight) * halfH : 3;
+        const wantK = 1 + (wantR / 3 - 1) * st;
+        k = THREE.MathUtils.damp(k, wantK, 5, dt);
+        // Shift the projection, not the world, so the rail's vanishing point sits on the demo panel.
+        wx = THREE.MathUtils.damp(wx, sceneState.panelX * st, 5, dt);
+        wy = THREE.MathUtils.damp(wy, sceneState.panelY * st, 5, dt);
+        camera.setViewOffset(innerWidth, innerHeight, -wx * innerWidth * 0.5, wy * innerHeight * 0.5, innerWidth, innerHeight);
+        const R = 3 * k;
+        for (const { r, s } of rails) r.position.set(s * 0.43 * R, -0.6 * R, r.position.z);
+        sleepers.scale.set(k, 1, 1);
+        sleepers.position.y = -0.6 * R + 1.7 - 1.74;
+        for (const gt of gates) gt.g.scale.setScalar(k);
+
+        camera.position.set(px * 0.35, (1.1 - 1.1 * st) + py * 0.25, cz);
+        camera.rotation.set(py * 0.025 - 0.07 * (1 - st), -px * 0.035, 0);
 
         let next = -1;
-        for (let i = 0; i < GATES; i++) if (camZ > gates[i]!.z + 0.5) { next = i; break; }
-        const k = 1 - Math.exp(-6 * dt);
+        for (let i = 0; i < GATES; i++) if (cz > gates[i]!.z + 0.5) { next = i; break; }
+        const kk = 1 - Math.exp(-6 * dt);
         for (let i = 0; i < GATES; i++) {
           const g = gates[i]!;
           const passed = next === -1 || i < next;
           target.copy(passed ? CYAN : i === next ? SPARK : DIM);
-          g.ringMat.color.lerp(target, k);
-          g.haloMat.color.lerp(target, k);
-          const wantO = passed ? 0.32 : i === next ? 0.22 + 0.14 * Math.sin(t * 4) : 0;
-          g.haloMat.opacity = THREE.MathUtils.lerp(g.haloMat.opacity, wantO, k);
+          g.ringMat.color.lerp(target, kk);
+          g.haloMat.color.lerp(target, kk);
+          const wantO = passed ? 0.3 : i === next ? 0.24 + 0.14 * Math.sin(t * 4) : 0;
+          g.haloMat.opacity = THREE.MathUtils.lerp(g.haloMat.opacity, wantO, kk);
         }
+        uniforms.uK.value = k;
+        uniforms.uCam.value.copy(camera.position);
         uniforms.uTime.value = reduced ? 0 : t;
         uniforms.uMouse.value.set(px, py);
-        uniforms.uCam.value.copy(camera.position);
         renderer.render(scene, camera);
       };
 
@@ -243,6 +286,7 @@ export default function RailScene() {
         canvas.removeEventListener("webglcontextlost", onLost);
         for (const d of disposables) d.dispose();
         sleepers.dispose();
+        for (const gt of gates) gt.ticks.dispose();
         renderer.dispose();
         renderer.forceContextLoss();
       };

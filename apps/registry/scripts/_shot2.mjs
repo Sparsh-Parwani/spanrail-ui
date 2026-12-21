@@ -13,10 +13,10 @@ await shot("s0-hero");
 await p.mouse.move(1000, 300);
 await p.evaluate(() => window.scrollTo(0, 500)); await shot("s1-hero-leaving");
 const geo = await p.evaluate(() => { const s = document.getElementById("cue-sheet"); const r = s.getBoundingClientRect(); return { top: r.top + scrollY, h: r.height, vh: innerHeight, tag: s.tagName }; });
-for (const i of [0, 3, 7]) {
-  const y = geo.top - 56 + ((i + 0.7) / 8) * (geo.h - geo.vh + 56);
+for (const [name, f] of [["c0", 0.5], ["c0to1", 1.05], ["c3", 3.5], ["c7", 7.5]]) {
+  const y = geo.top - 56 + (f / 8) * (geo.h - geo.vh + 56);
   await p.evaluate((yy) => window.scrollTo(0, yy), y);
-  await shot("s2-cue" + i);
+  await shot("s2-" + name);
 }
 await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await shot("s3-end");
 const gl = await p.evaluate(() => { const c = document.querySelector("canvas"); return { has: !!c, w: c?.width, h: c?.height, op: c && getComputedStyle(c).opacity }; });

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -39,6 +39,9 @@ export function ShowStory({ cues }: { cues: Cue[] }) {
 /** Narrow, short or reduced-motion screens: the readable list. The camera still follows the scroll. */
 function CueList({ cues }: { cues: Cue[] }) {
   const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    sceneState.stage = false;
+  }, []);
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
@@ -49,12 +52,12 @@ function CueList({ cues }: { cues: Cue[] }) {
           end: "bottom top",
           scrub: true,
           onUpdate: (self) => {
-            sceneState.storyP = self.progress;
+            sceneState.cam = -0.5 + self.progress * cues.length;
           },
         });
         return () => {
           st.kill();
-          sceneState.storyP = 0;
+          sceneState.cam = -0.5;
         };
       });
     },
@@ -108,11 +111,15 @@ function PinnedStage({ cues }: { cues: Cue[] }) {
         end: "bottom bottom",
         scrub: true,
         onUpdate: (self) => {
-          const p = self.progress;
-          sceneState.storyP = p;
-          const a = Math.min(n - 1, Math.floor(p * n));
+          // Hold on each gate, then fly through it. The cue changes at the moment the camera crosses the ring.
+          const f = self.progress * n - 0.5;
+          const i0 = Math.floor(f);
+          const x = Math.min(1, Math.max(0, ((f - i0) - 0.3) / 0.4));
+          const cam = i0 + x * x * (3 - 2 * x);
+          sceneState.cam = cam;
+          const a = Math.min(n - 1, Math.max(0, Math.floor(cam + 0.32)));
           setActive((prev) => (prev === a ? prev : a));
-          const c = p * n - a > 0.35 || p >= 1;
+          const c = cam - a > 0.12;
           setCalled((prev) => (prev === c ? prev : c));
         },
       });
@@ -121,11 +128,37 @@ function PinnedStage({ cues }: { cues: Cue[] }) {
       return () => {
         st.kill();
         trigger.current = null;
-        sceneState.storyP = 0;
+        sceneState.cam = -0.5;
       };
     },
     { dependencies: [n] },
   );
+
+  // Tell the scene where the demo panel is so the active gate can ring it.
+  useEffect(() => {
+    sceneState.stage = true;
+    const el = right.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const textRight = left.current?.getBoundingClientRect().right ?? 0;
+      sceneState.panelX = (cx / innerWidth) * 2 - 1;
+      sceneState.panelY = -56 / innerHeight;
+      // Big enough to frame the panel, small enough that the ticks (1.2x the ring) stay clear of the text column.
+      sceneState.panelDia = Math.min(innerHeight * 0.96, Math.hypot(r.width, Math.min(r.height, innerHeight - 96)) * 0.94, (2 * (cx - textRight - 8)) / 1.2);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      removeEventListener("resize", measure);
+      sceneState.stage = false;
+      sceneState.panelDia = 0;
+    };
+  }, []);
 
   // Swap-in motion when the cue changes. Transform and opacity only.
   useGSAP(
@@ -149,8 +182,8 @@ function PinnedStage({ cues }: { cues: Cue[] }) {
   return (
     <section ref={section} id="cue-sheet" aria-label="The cue sheet" className="relative" style={{ height: `${n * 100}dvh` }}>
       <div className="sticky top-14 flex h-[calc(100dvh-3.5rem)] items-center">
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,27rem)_minmax(0,1fr)] gap-10 px-4">
-          <div ref={left} className="flex min-w-0 flex-col gap-4 self-center bg-canvas p-5">
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,25rem)_minmax(0,1fr)] gap-10 px-4">
+          <div ref={left} className="flex min-w-0 flex-col gap-4 self-center py-5">
             <div className="flex items-end justify-between gap-3">
               <span aria-hidden="true" className={`font-display text-[clamp(5rem,16vh,9rem)] font-extrabold leading-[0.8] ${called ? "text-brand-text" : "text-ink-muted"}`}>
                 {pad(active)}
@@ -181,7 +214,7 @@ function PinnedStage({ cues }: { cues: Cue[] }) {
               ))}
             </nav>
           </div>
-          <div ref={right} className="max-h-[calc(100dvh-6rem)] min-w-0 self-center overflow-y-auto rounded-lg bg-canvas p-5 ring-1 ring-line">
+          <div ref={right} className="mx-auto max-h-[calc(100dvh-6rem)] w-full min-w-0 max-w-[40rem] self-center overflow-y-auto rounded-lg bg-canvas p-5 ring-1 ring-line">
             <ClientDemo key={cue.name} name={cue.name} />
           </div>
         </div>

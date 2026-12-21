@@ -2,8 +2,14 @@
 export const sceneState = {
   /** 0..1 while the hero scrolls away. */
   heroP: 0,
-  /** 0..1 across the cue story. */
-  storyP: 0,
+  /** Continuous cue coordinate the camera has reached: -0.5 before the story, 0 = holding on gate 01, 0.5 = halfway to gate 02. */
+  cam: -0.5,
+  /** True while the pinned stage is on screen; the gate then frames the demo panel. */
+  stage: false,
+  /** Demo panel center as NDC x, its vertical NDC center, and the ring diameter in px that frames it. */
+  panelX: 0.33,
+  panelY: 0,
+  panelDia: 0,
   /** Pointer in -1..1. */
   pointerX: 0,
   pointerY: 0,

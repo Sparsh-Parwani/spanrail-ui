@@ -56,7 +56,7 @@ export default async function HomePage() {
         </section>
 
         <div className="mx-auto max-w-7xl px-4 pb-10">
-          <div className="max-w-2xl space-y-3 rounded-lg bg-canvas/90 p-5">
+          <div className="max-w-md space-y-3 py-5">
             <h2 id="sheet-h" className="font-display text-5xl font-extrabold uppercase leading-none tracking-tight">
               The cue sheet
             </h2>
