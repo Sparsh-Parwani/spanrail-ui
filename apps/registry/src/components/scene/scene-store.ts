@@ -14,6 +14,8 @@ export const sceneState = {
   panelX: 0.33,
   panelY: 0,
   panelDia: 0,
+  /** 1 right after the active cue changes, decays to 0; the gates flash with it. */
+  flash: 0,
   /** Pointer in -1..1. */
   pointerX: 0,
   pointerY: 0,

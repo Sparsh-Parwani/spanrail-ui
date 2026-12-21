@@ -24,4 +24,4 @@ Not a generic component kit: each component carries a machine-checkable contract
 - Demos must be real running components, not screenshots.
 
 ## Brand Commitments
-Stays in the Spanrail family: obsidian ground with the cyan brand accent and the orange spark accent, the Spanrail Cloud look. All 3 themes must keep working.
+Stays in the Spanrail family: obsidian ground with the cyan brand accent and the orange spark accent, the Spanrail Cloud look. The site itself ships the obsidian theme only; the token package and installed components keep all 3 themes working.

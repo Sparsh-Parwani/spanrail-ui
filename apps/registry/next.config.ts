@@ -7,8 +7,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["typescript"],
   experimental: { optimizePackageImports: ["@base-ui/react"] },
   async headers() {
-    // Pages are static, so the CSP cannot carry a per-request nonce. The theme-init script and Next's flight
-    // payload are inline, hence 'unsafe-inline' for scripts; everything else is locked down and there is no eval.
+    // Pages are static, so the CSP cannot carry a per-request nonce. Next's inline flight payload needs
+    // 'unsafe-inline' for scripts; everything else is locked down and there is no eval (three.js and GSAP have none).
     const csp = [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline'",

@@ -64,9 +64,9 @@ function CueList({ cues }: { cues: Cue[] }) {
     { scope: ref },
   );
   return (
-    <div ref={ref} id="cue-sheet" className="mx-auto max-w-7xl scroll-mt-16 px-4">
+    <div ref={ref} id="cue-sheet" className="mx-auto max-w-7xl scroll-mt-16">
       <CueRunner>
-        <ol className="bg-canvas">
+        <ol className="bg-canvas/95 px-4">
           {cues.map((c, i) => (
             <li key={c.name} data-cue className="cue-row relative grid grid-cols-[2.5rem_1fr] items-start gap-x-4 gap-y-2 py-5 sm:grid-cols-[3.5rem_1fr_auto]">
               <span data-rule aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-px h-px origin-left bg-brand" />
@@ -99,6 +99,8 @@ function PinnedStage({ cues }: { cues: Cue[] }) {
   const left = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLDivElement>(null);
   const trigger = useRef<ScrollTrigger | null>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const activeRef = useRef(0);
   const first = useRef(true);
   const [active, setActive] = useState(0);
   const [called, setCalled] = useState(false);
@@ -118,13 +120,20 @@ function PinnedStage({ cues }: { cues: Cue[] }) {
           const cam = i0 + x * x * (3 - 2 * x);
           sceneState.cam = cam;
           const a = Math.min(n - 1, Math.max(0, Math.floor(cam + 0.32)));
-          setActive((prev) => (prev === a ? prev : a));
-          const c = cam - a > 0.12;
+          if (a !== activeRef.current) {
+            activeRef.current = a;
+            sceneState.flash = 1;
+            setActive(a);
+          }
+          if (bar.current) bar.current.style.transform = `scaleY(${self.progress})`;
+          const c = cam - a > 0.1;
           setCalled((prev) => (prev === c ? prev : c));
         },
       });
       trigger.current = st;
       ScrollTrigger.refresh();
+      // Webfonts change line heights; re-measure once they land so the jump buttons seek to the right cue.
+      void document.fonts?.ready.then(() => ScrollTrigger.refresh());
       return () => {
         st.kill();
         trigger.current = null;
@@ -182,6 +191,9 @@ function PinnedStage({ cues }: { cues: Cue[] }) {
   return (
     <section ref={section} id="cue-sheet" aria-label="The cue sheet" className="relative" style={{ height: `${n * 100}dvh` }}>
       <div className="sticky top-14 flex h-[calc(100dvh-3.5rem)] items-center">
+        <div aria-hidden="true" className="absolute inset-y-6 left-2 w-px bg-line">
+          <div ref={bar} className="h-full w-px origin-top bg-brand" style={{ transform: "scaleY(0)" }} />
+        </div>
         <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,25rem)_minmax(0,1fr)] gap-10 px-4">
           <div ref={left} className="flex min-w-0 flex-col gap-4 self-center py-5">
             <div className="flex items-end justify-between gap-3">

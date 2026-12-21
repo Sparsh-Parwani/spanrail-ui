@@ -45,8 +45,13 @@ export default async function HomePage() {
           </p>
           <div className="w-full max-w-md space-y-3 text-left">
             <CodeBlock wrap label="Install a component" code={installCommand("approval-gate")} />
-            <CodeBlock wrap label="Give your agent the contracts" code={`claude mcp add spanrail --transport http ${SITE_URL}/mcp`} />
           </div>
+          <p className="text-[14px] text-ink-secondary">
+            Using an AI coding agent?{" "}
+            <a href="#agents" className="inline-flex min-h-11 items-center text-brand-text underline">
+              Give it the contracts over MCP
+            </a>
+          </p>
           <p className="flex items-center gap-3 font-mono text-[13px] text-ink-secondary">
             <Lamp state="standby" />
             <span>Scroll to call the cue</span>

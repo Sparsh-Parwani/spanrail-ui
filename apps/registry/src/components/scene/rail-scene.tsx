@@ -40,7 +40,7 @@ void main() {
   p.xy += normalize(p.xy - m + vec2(0.0001)) * push * 2.2;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = uSize * uPx * (0.6 + aSeed) * (30.0 / max(-mv.z, 0.1));
+  gl_PointSize = min(uSize * uPx * (0.6 + aSeed) * (30.0 / max(-mv.z, 0.1)), 26.0 * uPx);
   vA = smoothstep(95.0, 8.0, -mv.z) * smoothstep(0.0, 3.0, -mv.z);
   vMix = step(0.84, aSeed);
 }`;
@@ -110,23 +110,41 @@ export default function RailScene() {
       const ringGeo = track(new THREE.TorusGeometry(3, 0.028, 8, 128));
       const haloGeo = track(new THREE.TorusGeometry(3, 0.1, 8, 128));
       const scratch = new THREE.Object3D();
+      const TICKS = [72, 60, 72, 48, 84, 60, 72, 96, 66];
+      const innerGeo = track(new THREE.TorusGeometry(2.55, 0.012, 6, 96));
+      const innerTickGeo = track(new THREE.BoxGeometry(0.05, 0.16, 0.035));
       const gates = Array.from({ length: GATES + 1 }, (_, i) => {
         const ringMat = track(new THREE.MeshBasicMaterial({ color: DIM.clone() }));
         const haloMat = track(new THREE.MeshBasicMaterial({ color: DIM.clone(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
         const g = new THREE.Group();
         g.position.set(0, 0, i === 0 ? ENTRY_Z : -(FIRST_GATE + (i - 1) * GAP));
-        const ticks = new THREE.InstancedMesh(tickGeo, ringMat, 72);
-        for (let t = 0; t < 72; t++) {
-          const a = (t / 72) * Math.PI * 2;
+        const nTicks = TICKS[i]!;
+        const ticks = new THREE.InstancedMesh(tickGeo, ringMat, nTicks);
+        for (let t = 0; t < nTicks; t++) {
+          const a = (t / nTicks) * Math.PI * 2;
           scratch.position.set(Math.cos(a) * 3.42, Math.sin(a) * 3.42, 0);
           scratch.rotation.set(0, 0, a + Math.PI / 2);
           scratch.scale.set(1, t % 6 === 0 ? 1.7 : 1, 1);
           scratch.updateMatrix();
           ticks.setMatrixAt(t, scratch.matrix);
         }
-        g.add(new THREE.Mesh(ringGeo, ringMat), new THREE.Mesh(haloGeo, haloMat), ticks);
+        // Outer dial turns one way, an inner dial the other, so no two gates read the same.
+        const dial = new THREE.Group();
+        dial.add(ticks);
+        const inner = new THREE.Group();
+        const innerTicks = new THREE.InstancedMesh(innerTickGeo, ringMat, 24);
+        for (let t = 0; t < 24; t++) {
+          const a = (t / 24) * Math.PI * 2;
+          scratch.position.set(Math.cos(a) * 2.8, Math.sin(a) * 2.8, 0);
+          scratch.rotation.set(0, 0, a + Math.PI / 2);
+          scratch.scale.set(1, 1, 1);
+          scratch.updateMatrix();
+          innerTicks.setMatrixAt(t, scratch.matrix);
+        }
+        inner.add(new THREE.Mesh(innerGeo, ringMat), innerTicks);
+        g.add(new THREE.Mesh(ringGeo, ringMat), new THREE.Mesh(haloGeo, haloMat), dial, inner);
         world.add(g);
-        return { g, ringMat, haloMat, ticks };
+        return { g, dial, inner, ringMat, haloMat, ticks, innerTicks, dir: i % 2 ? 1 : -1 };
       });
 
       // Rails and sleepers
@@ -151,6 +169,15 @@ export default function RailScene() {
         sleepers.setMatrixAt(i, scratch.matrix);
       }
       world.add(sleepers);
+
+      // Light pulses run down both rails so the track feels live.
+      const pulseGeo = track(new THREE.BoxGeometry(0.1, 0.1, 3.2));
+      const pulseMat = track(new THREE.MeshBasicMaterial({ color: CYAN.clone(), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const pulses = Array.from({ length: 10 }, (_, i) => {
+        const m = new THREE.Mesh(pulseGeo, pulseMat);
+        world.add(m);
+        return Object.assign(m, { sx: i % 2 ? 1 : -1, off: (i / 10) * railLen });
+      });
 
       // Particles
       const n = phone ? 1400 : 3200;
@@ -216,7 +243,7 @@ export default function RailScene() {
         const base = START_Z + (camZ(-0.5) - START_Z) * hp;
         const wantZ = base - (sceneState.cam + 0.5) * GAP;
         prevCz = cz;
-        cz = THREE.MathUtils.damp(cz, reduced ? START_Z : wantZ, 7, dt);
+        cz = THREE.MathUtils.damp(cz, reduced ? START_Z : wantZ, 12, dt);
         const speed = dt > 0 ? Math.abs(cz - prevCz) / dt : 0;
         fov = THREE.MathUtils.damp(fov, FOV + Math.min(14, speed * 0.45), 6, dt);
         if (Math.abs(camera.fov - fov) > 0.01) {
@@ -241,7 +268,20 @@ export default function RailScene() {
         for (const { r, s } of rails) r.position.set(s * 0.43 * R, -0.6 * R, r.position.z);
         sleepers.scale.set(gk, 1, 1);
         sleepers.position.y = -0.6 * R + 1.7 - 1.74 + 0.04;
-        for (let i = 0; i < gates.length; i++) gates[i]!.g.scale.setScalar(i === 0 ? kEntry : gk);
+        for (let i = 0; i < gates.length; i++) {
+          const gt = gates[i]!;
+          gt.g.scale.setScalar(i === 0 ? kEntry : gk);
+          gt.g.visible = Math.abs(gt.g.position.z - cz) < 100;
+          if (!reduced) {
+            gt.dial.rotation.z += dt * 0.12 * gt.dir;
+            gt.inner.rotation.z -= dt * 0.3 * gt.dir;
+          }
+        }
+        for (const p of pulses) {
+          const z = 22 - ((t * 11 + p.off) % railLen);
+          p.position.set(p.sx * 0.43 * R, -0.6 * R + 0.02, z);
+        }
+        sceneState.flash = Math.max(0, sceneState.flash - dt * 3);
 
         camera.position.set(px * 0.35, py * 0.25, cz);
         camera.rotation.set(py * 0.025, -px * 0.035, 0);
@@ -259,7 +299,7 @@ export default function RailScene() {
           target.copy(go ? CYAN : i === next ? SPARK : DIM);
           g.ringMat.color.lerp(target, kk);
           g.haloMat.color.lerp(target, kk);
-          const wantO = go ? 0.3 : i === next ? 0.24 + 0.14 * Math.sin(t * 4) : 0;
+          const wantO = (go ? 0.3 : i === next ? 0.24 + 0.14 * Math.sin(t * 4) : 0) + (go || i === next ? sceneState.flash * 0.45 : 0);
           g.haloMat.opacity = THREE.MathUtils.lerp(g.haloMat.opacity, wantO, kk);
         }
         uniforms.uK.value = gk;
@@ -314,11 +354,17 @@ export default function RailScene() {
         cancelAnimationFrame(raf);
         canvas.style.opacity = "0";
       };
+      // three.js re-uploads its GPU state on restore; we only need to start drawing again.
+      const onRestored = () => {
+        canvas.style.opacity = "1";
+        run();
+      };
 
       document.addEventListener("visibilitychange", onVisibility);
       addEventListener("pointermove", onPointer, { passive: true });
       addEventListener("resize", onResize);
       canvas.addEventListener("webglcontextlost", onLost);
+      canvas.addEventListener("webglcontextrestored", onRestored);
 
       // Compile shaders off the main thread where the browser supports it, then start drawing.
       void renderer
@@ -336,11 +382,16 @@ export default function RailScene() {
         removeEventListener("pointermove", onPointer);
         removeEventListener("resize", onResize);
         canvas.removeEventListener("webglcontextlost", onLost);
+        canvas.removeEventListener("webglcontextrestored", onRestored);
         for (const d of disposables) d.dispose();
         sleepers.dispose();
-        for (const gt of gates) gt.ticks.dispose();
+        for (const gt of gates) {
+          gt.ticks.dispose();
+          gt.innerTicks.dispose();
+        }
+        for (const p of pulses) p.geometry.dispose();
+        // No forceContextLoss: under React strict mode the effect re-runs on the same canvas, and a lost context would blank it.
         renderer.dispose();
-        renderer.forceContextLoss();
       };
     };
 

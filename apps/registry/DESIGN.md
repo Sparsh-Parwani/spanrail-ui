@@ -1,6 +1,6 @@
 ---
 name: Spanrail UI
-description: A stage manager's prompt book for AI governance components, run in an obsidian blackout with cyan GO and spark-orange STANDBY.
+description: A stage manager's prompt book for AI governance components, run in an obsidian blackout, with a camera that flies down a rail through eight gates. Cyan is GO, spark orange is STANDBY.
 colors:
   canvas: "#050b0f"
   surface: "#0c161c"
@@ -20,9 +20,9 @@ colors:
 typography:
   display:
     fontFamily: "Big Shoulders Display Variable, Arial Narrow, ui-sans-serif, sans-serif"
-    fontSize: "clamp(2.6rem, 9vw, 6rem)"
+    fontSize: "clamp(2.4rem, 5.2vw, 4.2rem)"
     fontWeight: 800
-    lineHeight: 0.88
+    lineHeight: 0.92
     letterSpacing: "-0.025em"
   headline:
     fontFamily: "Big Shoulders Display Variable, Arial Narrow, ui-sans-serif, sans-serif"
@@ -83,15 +83,16 @@ components:
 ## Overview
 **Creative North Star: "The Prompt Book"**
 
-Spanrail UI is a stage manager's prompt book run in a blackout. An agent proposes, a human calls the cue. The page is an obsidian ground with ruled cue-sheet lines, numbered cues and two working lights: spark orange means STANDBY, brand cyan means GO. Everything else stays out of the way so the live components are the show.
+Spanrail UI is a stage manager's prompt book run in a blackout. An agent proposes, a human calls the cue. The home page is one continuous move: a fixed WebGL scene puts the camera at the mouth of an entry ring, and scrolling flies it down a rail through eight gates. Each gate frames one live component. Spark orange means STANDBY, cyan means GO, and a gate turns cyan the moment its cue is called.
 
-The system refuses the dark-docs default of a centered hero over a grid of equal cards. Structure comes from the sheet: ruled rows, numerals, and a state word on every row. It also refuses decoration that carries no state: no gradients, glass, glow, or shadow.
+The system refuses the dark-docs default of a centered hero over a grid of equal cards. The scene is not wallpaper: its rings, ticks and rail mark the same state the lamps do, and every particle is the two signal colors only. Docs pages stay flat and fast; the effect belongs to the home page.
 
 **Key Characteristics:**
-- Blackout ground (obsidian), borders as whispers, no shadows.
+- Blackout ground (obsidian), borders as whispers, no shadows on the page. The only glow is the additive halo on a gate, and it carries state.
+- The home page is a scroll story: entry ring, then eight pinned cues, each framed by its own ring. Native scrolling only; no scroll hijacking.
 - Condensed display caps for headlines; a plain grotesk for reading; mono for cue numbers, commands and states.
 - State is always a word as well as a color: `[ STANDBY ]`, `[ GO ]`, `[ HELD ]`.
-- Three themes (obsidian, light, high-contrast) share one set of semantic tokens; values are fixed to match Spanrail Cloud.
+- The site ships the obsidian theme only. The token package still defines obsidian, light and high-contrast over one set of semantic tokens (values fixed to match Spanrail Cloud), so installed components keep all three.
 
 ## Colors
 One cyan accent, one orange accent, and status colors reserved for outcomes. Values above are the obsidian theme; light and high-contrast keep the same token names (see packages/tokens/tokens.json, 105 contrast pairs enforced at build).
@@ -120,15 +121,17 @@ Big Shoulders is a compressed signage voice: caps at weight 800, tight leading. 
 - **Label** (mono 12 to 13px, +0.06em on lamp states): cue numbers, commands, lamp states.
 
 ## Layout
-A 1280px container (max-w-7xl) with 16px gutters. The home page is a single column of full-width sections with 80px to 96px between them; the hero is a two-column grid (about 1.05fr to 1fr) that stacks below 1024px. The docs shell adds a sticky 256px cue-numbered sidebar at 1024px and up. Cue rows use 20px vertical padding and a number column of 40px (mobile) or 56px (sm and up). Content wraps; nothing scrolls horizontally at 360px.
+A 1280px container (max-w-7xl) with 16px gutters. The hero is one centered column inside the entry ring (headline, one line of copy, two install commands, a standby lamp). Below it, from 1024px wide and 640px tall with motion allowed, the cue sheet is a sticky stage: a 400px text column and a demo panel up to 640px wide, with the active gate sized to ring the panel. On phones, short screens and under reduced motion the same eight cues are a plain ruled list and the scene is a backdrop only. The docs shell adds a sticky 256px cue-numbered sidebar at 1024px and up. Cue rows use 20px vertical padding and a number column of 40px (mobile) or 56px (sm and up). Content wraps; nothing scrolls horizontally at 360px.
 
 ## Elevation & Depth
-Flat. Depth is tonal (canvas, surface, subtle, raised) and a 1px whisper border. There are no shadows. Sticky header sits on solid surface, never blurred.
+Flat UI over a deep scene. Depth on the page is tonal (canvas, surface, subtle, raised) and a 1px whisper border; there are no shadows. The scene supplies the depth: fog, a vanishing point, and an additive halo on gates. Panels that sit over the canvas have solid fills, and nothing uses backdrop blur over WebGL. The sticky header is solid.
 
 ## Shapes
 Panels and code blocks use an 8px radius, buttons 6px, lamps are round (3 states differ in shape as well as color: ring, filled dot, filled square). Cue rows are ruled lines, not boxes.
 
 ## Components
+### Gate (scene)
+A torus ring with a 72-tick dial. Dim until reached, orange and pulsing while it is next, cyan once its cue is called (when the camera starts to leave it). The active gate is scaled and the projection is offset so the rail converges on the demo panel inside it. One canvas, one context, `dpr` at most 1.25, no post-processing; it loads after idle, pauses when hidden, steps its own quality down on slow frames, and draws a single settled frame under reduced motion.
 ### Cue Row
 The signature component: a number in mono, a title link (the whole row is the hit area), a one-line purpose, the install command in muted mono, and a lamp. A 1px cyan rule draws across the top edge when the row is called GO on scroll.
 ### Lamp
@@ -138,17 +141,18 @@ Canvas background, 8px radius, label bar with a Copy button (44px target). One-l
 ### Button (ghost)
 Subtle background, control border (#5e7685), 44px minimum height, 6px radius. Hover raises the border to the line-hover token. Focus is a 2px focus-colored outline with 2px offset.
 ### Navigation
-Sticky solid header with display-face wordmark, text links at 44px height, and a labelled Theme select. Under 768px links collapse into a Menu button (aria-expanded) with a stacked panel.
+Sticky solid header with display-face wordmark and text links at 44px height. Under 768px links collapse into a Menu button (aria-expanded) with a stacked panel.
 
 ## Do's and Don'ts
 ### Do:
 - **Do** pair every lamp with its state word and keep the order `[ STANDBY ]` then `[ GO ]`.
-- **Do** animate transform and opacity only, never pin the page, and show everything lit under reduced motion or without JS.
-- **Do** use token utilities (`bg-surface`, `text-ink-secondary`, `border-line`) so all three themes work.
+- **Do** animate transform and opacity in the DOM, keep scrolling native (a sticky stage, never a hijacked wheel), and show everything lit under reduced motion or without JS.
+- **Do** use token utilities (`bg-surface`, `text-ink-secondary`, `border-line`) so installed components keep all three themes.
+- **Do** keep text readable over the canvas: solid panels for dense content, short text only over open scene.
 - **Do** keep targets at 44px and body inputs at 16px.
 ### Don't:
 - **Don't** dim text with opacity while a cue waits: it drops below 4.5:1 (axe fails).
 - **Don't** add eyebrows or kickers above headlines.
-- **Don't** put shadows, gradients, glass or glow on any surface.
+- **Don't** put shadows, gradients, glass or blur on any surface. Glow exists only as a gate's state halo.
 - **Don't** use palette colors or hex values; the MCP `validate_usage` rule flags them.
 - **Don't** nest bordered cards inside bordered cards on the page shell (component demos keep their own card).

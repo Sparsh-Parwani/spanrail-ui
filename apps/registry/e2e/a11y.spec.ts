@@ -7,7 +7,6 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const PAGES = ["/", ...catalog.map((c) => `/components/${c.name}`)];
 
 async function open(page: Page, path: string, theme: string) {
-  await page.addInitScript((t) => localStorage.setItem("sr-theme", t), theme);
   await page.goto(path);
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }
