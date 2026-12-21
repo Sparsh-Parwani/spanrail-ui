@@ -8,7 +8,7 @@ import { MAX_CODE_CHARS, validateUsage } from "./validate";
 export const VERSION = "0.1.0";
 
 type Result = { content: { type: "text"; text: string }[]; isError?: boolean };
-const json = (v: unknown): Result => ({ content: [{ type: "text", text: JSON.stringify(v, null, 2) }] });
+const json = (v: unknown): Result => ({ content: [{ type: "text", text: JSON.stringify(v) }] });
 
 async function guarded(fn: () => unknown): Promise<Result> {
   try {

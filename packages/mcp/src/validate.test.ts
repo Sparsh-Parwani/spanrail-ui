@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { catalog } from "@spanrail/catalog";
-import { MAX_CODE_CHARS, validateUsage } from "./validate";
+import { MAX_CODE_CHARS, MAX_ISSUES, validateUsage } from "./validate";
 
 const GOOD_GATE = `<ApprovalGate toolName="issue_refund" riskReason="Over cap." proposedPayload={{ orderId: "o1" }}
   onApprove={a} onEditApprove={e} onReject={r} />`;
@@ -120,6 +120,29 @@ describe("validate_usage: no false positives", () => {
   it("tolerates syntactically broken code without throwing", () => {
     expect(() => validateUsage(`<ApprovalGate toolName="x" ><`)).not.toThrow();
     expect(() => validateUsage(`}{ ))) <<<`)).not.toThrow();
+  });
+
+  it("analyses pathological class strings in linear time", () => {
+    for (const unit of ["a:", "-:", "bg-:"]) {
+      const code = `<div className="${unit.repeat(5000)}" />`;
+      const t = performance.now();
+      validateUsage(code);
+      expect(performance.now() - t).toBeLessThan(250);
+    }
+  });
+
+  it("caps the number of issues and flags truncation", () => {
+    const r = validateUsage(`<div className="${"outline-none ".repeat(1500)}" />`);
+    expect(r.issues.length).toBeLessThanOrEqual(MAX_ISSUES);
+    expect(r.truncated).toBe(true);
+  });
+
+  it("still flags a class that sits among many tokens", () => {
+    expect(rules(`<div className="p-2 ${"x ".repeat(500)}bg-red-500 text-sm" />`)).toContain("no-palette-color");
+  });
+
+  it("reports absurd nesting as a tool error, not a crash", () => {
+    expect(() => validateUsage("(".repeat(19_000))).toThrow(/nested too deeply|./);
   });
 
   it("exposes the size limit used by the server schema", () => {

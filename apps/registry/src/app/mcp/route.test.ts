@@ -34,6 +34,24 @@ describe("/mcp route", () => {
     expect((await res.json()).error.code).toBe(-32700);
   });
 
+  it("rejects JSON-RPC batches with 400", async () => {
+    const batch = JSON.stringify([{ jsonrpc: "2.0", id: 1, method: "tools/list" }]);
+    const res = await POST(new Request(url, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "x-forwarded-for": "198.51.100.40" }, body: batch }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe(-32600);
+  });
+
+  it("keys rate limits by x-real-ip and by /64 for IPv6", async () => {
+    const send = (h: Record<string, string>) => POST(new Request(url, { method: "POST", headers: { "content-type": "application/json", ...h }, body: "not json" }));
+    // Spoofed XFF must not help when x-real-ip is present.
+    let last = 0;
+    for (let i = 0; i < 61; i++) last = (await send({ "x-real-ip": "203.0.113.7", "x-forwarded-for": `10.0.0.${i % 250}` })).status;
+    expect(last).toBe(429);
+    // Two addresses in one /64 share a bucket.
+    for (let i = 0; i < 60; i++) await send({ "x-real-ip": `2001:db8:1:2::${i + 1}` });
+    expect((await send({ "x-real-ip": "2001:db8:1:2:ffff::1" })).status).toBe(429);
+  });
+
   it("answers GET and DELETE with 405 and an Allow header", () => {
     for (const handler of [GET, DELETE]) {
       const res = handler();

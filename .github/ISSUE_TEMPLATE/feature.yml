@@ -1,0 +1,11 @@
+name: Feature request
+description: Suggest a component, prop or MCP tool
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes: { label: The problem you are solving }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: What you would like to see }

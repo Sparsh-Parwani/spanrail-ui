@@ -1,6 +1,6 @@
 import ts from "typescript";
 import { catalog, type ComponentMeta } from "@spanrail/catalog";
-import { closest } from "./tools";
+import { closest, ToolError } from "./tools";
 
 export type Severity = "error" | "warning";
 export interface Issue {
@@ -13,6 +13,12 @@ export interface Issue {
 }
 
 export const MAX_CODE_CHARS = 20_000;
+/** Longest class-like token the rule regexes will inspect. Longer runs are not real utility classes. */
+const MAX_TOKEN_CHARS = 128;
+/** Upper bound on issues returned, so one request cannot produce megabytes of output. */
+export const MAX_ISSUES = 200;
+/** Total string-literal characters scanned per call. */
+const MAX_SCAN_CHARS = MAX_CODE_CHARS;
 
 const byComponent = new Map(catalog.map((c) => [c.component, c]));
 
@@ -85,10 +91,31 @@ function suggestUtilityNote() {
   return "Call get_tokens for valid color utilities.";
 }
 
-export function validateUsage(code: string): { valid: boolean; componentsFound: string[]; errors: number; warnings: number; issues: Issue[] } {
+export interface UsageReport {
+  valid: boolean;
+  componentsFound: string[];
+  errors: number;
+  warnings: number;
+  issues: Issue[];
+  /** True when the issue list was cut at MAX_ISSUES. */
+  truncated?: boolean;
+}
+
+export function validateUsage(code: string): UsageReport {
+  try {
+    return analyze(code);
+  } catch (e) {
+    // Pathologically nested input overflows the parser's recursion. Report it as a caller error, not an internal one.
+    if (e instanceof RangeError) throw new ToolError("Snippet is nested too deeply to analyse.");
+    throw e;
+  }
+}
+
+function analyze(code: string): UsageReport {
   const sf = ts.createSourceFile("snippet.tsx", code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const issues: Issue[] = [];
   const found = new Set<string>();
+  let scanned = 0;
 
   const at = (node: ts.Node) => {
     const { line, character } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
@@ -186,8 +213,15 @@ export function validateUsage(code: string): { valid: boolean; componentsFound: 
     // Class strings, style colors
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
       const text = node.text;
-      for (const r of RULES) {
-        for (const m of text.matchAll(r.re)) add(node, "error", r.rule, r.message(m[0]), `${r.fix} ${r.rule.includes("color") || r.rule === "no-raw-black-white" ? suggestUtilityNote() : ""}`.trim());
+      // Rules run per whitespace-separated token, and over-long tokens are skipped: the shared
+      // prefix of the rule regexes backtracks quadratically on a single huge run like "a:a:a:...".
+      for (const token of text.split(/\s+/)) {
+        if (token.length === 0 || token.length > MAX_TOKEN_CHARS) continue;
+        scanned += token.length;
+        if (scanned > MAX_SCAN_CHARS || issues.length >= MAX_ISSUES) break;
+        for (const r of RULES) {
+          for (const m of token.matchAll(r.re)) add(node, "error", r.rule, r.message(m[0]), `${r.fix} ${r.rule.includes("color") || r.rule === "no-raw-black-white" ? suggestUtilityNote() : ""}`.trim());
+        }
       }
       if (COLOR_VALUE.test(text.trim())) add(node, "error", "no-hardcoded-color", `Hard-coded color value "${text.trim()}".`, "Use var(--token) or a token utility. Call get_tokens for the list.");
     }
@@ -196,9 +230,11 @@ export function validateUsage(code: string): { valid: boolean; componentsFound: 
   visit(sf);
 
   issues.sort((a, b) => a.line - b.line || a.column - b.column);
-  const errors = issues.filter((i) => i.severity === "error").length;
   if (found.size === 0) {
     issues.push({ severity: "warning", rule: "no-components", message: "No Spanrail components were found in this snippet. Component names are PascalCase, e.g. <ApprovalGate>.", line: 1, column: 1 });
   }
-  return { valid: errors === 0, componentsFound: [...found], errors, warnings: issues.length - errors, issues };
+  const truncated = issues.length > MAX_ISSUES;
+  if (truncated) issues.length = MAX_ISSUES;
+  const errors = issues.filter((i) => i.severity === "error").length;
+  return { valid: errors === 0, componentsFound: [...found], errors, warnings: issues.length - errors, issues, ...(truncated ? { truncated } : {}) };
 }
