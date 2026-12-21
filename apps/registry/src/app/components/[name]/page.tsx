@@ -25,13 +25,14 @@ export default async function ComponentPage({ params }: { params: Promise<{ name
 
   return (
     <article className="max-w-3xl space-y-10">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">{meta.title}</h1>
+      <header className="space-y-3">
+        <p className="font-mono text-[13px] text-ink-secondary">Cue {String(catalog.findIndex((c) => c.name === meta.name) + 1).padStart(2, "0")} of {String(catalog.length).padStart(2, "0")}</p>
+        <h1 className="font-display text-6xl font-extrabold uppercase leading-[0.9] tracking-tight">{meta.title}</h1>
         <p className="text-ink-secondary">{meta.purpose}</p>
       </header>
 
       <section aria-labelledby="demo" className="space-y-3">
-        <h2 id="demo" className="text-lg font-semibold">
+        <h2 id="demo" className="font-display text-3xl font-extrabold uppercase tracking-tight">
           Live demo
         </h2>
         <div className="rounded-lg border border-line bg-canvas p-4">
@@ -40,14 +41,14 @@ export default async function ComponentPage({ params }: { params: Promise<{ name
       </section>
 
       <section aria-labelledby="install" className="space-y-3">
-        <h2 id="install" className="text-lg font-semibold">
+        <h2 id="install" className="font-display text-3xl font-extrabold uppercase tracking-tight">
           Install
         </h2>
         <CodeBlock label="Terminal" code={installCommand(meta.name)} />
       </section>
 
       <section aria-labelledby="usage" className="space-y-3">
-        <h2 id="usage" className="text-lg font-semibold">
+        <h2 id="usage" className="font-display text-3xl font-extrabold uppercase tracking-tight">
           Usage
         </h2>
         {meta.examples.valid.map((e) => (
@@ -74,7 +75,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ name
       </section>
 
       <section aria-labelledby="props" className="space-y-3">
-        <h2 id="props" className="text-lg font-semibold">
+        <h2 id="props" className="font-display text-3xl font-extrabold uppercase tracking-tight">
           Props
         </h2>
         <div role="region" aria-label="Props table" tabIndex={0} className="overflow-x-auto rounded-lg border border-line">
@@ -101,7 +102,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ name
       </section>
 
       <section aria-labelledby="a11y" className="space-y-3">
-        <h2 id="a11y" className="text-lg font-semibold">
+        <h2 id="a11y" className="font-display text-3xl font-extrabold uppercase tracking-tight">
           Accessibility
         </h2>
         <p className="text-[13px] text-ink-secondary">{meta.a11y.pattern}</p>
@@ -128,7 +129,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ name
       </section>
 
       <section aria-labelledby="mistakes" className="space-y-3">
-        <h2 id="mistakes" className="text-lg font-semibold">
+        <h2 id="mistakes" className="font-display text-3xl font-extrabold uppercase tracking-tight">
           Common mistakes
         </h2>
         <ul className="space-y-3">

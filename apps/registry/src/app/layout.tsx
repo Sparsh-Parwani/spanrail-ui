@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/big-shoulders-display";
+import "@fontsource-variable/schibsted-grotesk";
 import "@fontsource-variable/jetbrains-mono";
-import { catalog } from "@spanrail/catalog";
+import { SiteNav } from "@/components/site-nav";
 import { ThemeSwitcher } from "@/components/theme-switcher";
+import { REPO_URL } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,31 +24,44 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
       </head>
       <body>
-        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:rounded-md focus:bg-brand focus:px-3 focus:py-2 focus:text-brand-ink">
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-brand focus:px-3 focus:py-2 focus:text-brand-ink">
           Skip to content
         </a>
-        <header className="sticky top-0 z-40 flex min-h-12 items-center justify-between gap-3 border-b border-line bg-surface px-4">
-          <Link href="/" className="min-h-11 content-center font-semibold">
-            Spanrail UI
-          </Link>
-          <ThemeSwitcher />
+        <header className="sticky top-0 z-40 border-b border-line bg-surface">
+          <div className="relative mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-3 px-4">
+            <Link href="/" className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap font-display text-xl font-extrabold uppercase leading-none tracking-wide sm:text-[22px]">
+              <span aria-hidden="true" className="inline-block size-3 rounded-full bg-brand" />
+              Spanrail UI
+            </Link>
+            <div className="flex items-center gap-1">
+              <SiteNav />
+              <ThemeSwitcher />
+            </div>
+          </div>
         </header>
-        <div className="mx-auto flex max-w-6xl">
-          <nav aria-label="Components" className="hidden w-60 shrink-0 border-r border-line p-3 lg:block">
-            <ul className="space-y-0.5 text-[13px]">
-              {catalog.map((c) => (
-                <li key={c.name}>
-                  <Link href={`/components/${c.name}`} className="block min-h-11 content-center rounded-md px-2.5 text-ink-secondary hover:bg-subtle hover:text-ink-primary">
-                    {c.title}
-                  </Link>
-                </li>
-              ))}
+        <main id="main">{children}</main>
+        <footer className="mt-24 border-t border-line">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-[13px] text-ink-secondary">
+            <p>Spanrail UI. MIT licensed. Extracted from Spanrail Cloud.</p>
+            <ul className="flex flex-wrap gap-x-2">
+              <li>
+                <a className="inline-flex min-h-11 items-center px-2 underline" href={REPO_URL} rel="noopener noreferrer">
+                  GitHub
+                </a>
+              </li>
+              <li>
+                <Link className="inline-flex min-h-11 items-center px-2 underline" href="/llms.txt">
+                  llms.txt
+                </Link>
+              </li>
+              <li>
+                <Link className="inline-flex min-h-11 items-center px-2 underline" href="/llms-full.txt">
+                  llms-full.txt
+                </Link>
+              </li>
             </ul>
-          </nav>
-          <main id="main" className="min-w-0 flex-1 px-4 py-8 lg:px-10">
-            {children}
-          </main>
-        </div>
+          </div>
+        </footer>
       </body>
     </html>
   );

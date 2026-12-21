@@ -3,7 +3,8 @@
 @import "@spanrail/tokens/tailwind-theme.css";
 
 @theme inline {
-  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Big Shoulders Display Variable", "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -41,4 +42,53 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Cue lamps: shape and text carry the state, color only reinforces it. */
+.lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+.lamp-dot {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: 9999px;
+  border: 2px solid var(--ink-muted);
+  background: transparent;
+  flex: none;
+}
+.lamp[data-state="standby"] .lamp-dot {
+  border-color: var(--accent-spark);
+  animation: lamp-breathe 1.6s ease-in-out infinite;
+}
+.lamp[data-state="go"] .lamp-dot {
+  border-color: var(--accent-brand);
+  background: var(--accent-brand);
+}
+.lamp[data-state="held"] .lamp-dot {
+  border-color: var(--status-fail);
+  border-radius: 2px;
+  background: var(--status-fail);
+}
+@keyframes lamp-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* The cue sheet: ruled rows on the blackout. */
+.cue-row {
+  border-block-start: 1px solid var(--border-whisper);
+}
+.cue-row:last-child {
+  border-block-end: 1px solid var(--border-whisper);
+}
+.cue-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }

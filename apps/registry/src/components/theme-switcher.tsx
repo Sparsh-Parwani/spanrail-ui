@@ -32,11 +32,11 @@ export function ThemeSwitcher() {
 
   return (
     <label className="flex items-center gap-2 text-[13px] text-ink-secondary">
-      Theme
+      <span className="sr-only sm:not-sr-only">Theme</span>
       <select
         value={theme}
         onChange={(e) => choose(e.target.value)}
-        className="min-h-11 rounded-md border border-control bg-subtle px-2 text-base text-ink-primary"
+        className="min-h-11 rounded-md border border-control bg-subtle px-2 text-base text-ink-primary hover:border-line-hover"
       >
         {THEMES.map((t) => (
           <option key={t.id} value={t.id}>
