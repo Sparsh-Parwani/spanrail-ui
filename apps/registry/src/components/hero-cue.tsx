@@ -22,7 +22,7 @@ export function HeroCue() {
   };
 
   return (
-    <div className="self-start">
+    <div className="self-center rounded-lg bg-canvas p-4 ring-1 ring-line">
       <div className="flex items-center justify-between gap-3 border-y border-line py-3">
         <span className="font-mono text-[12px] text-ink-secondary">Cue 1 of 8 · approval-gate</span>
         <Lamp state={LAMP[state] ?? "standby"} />

@@ -4,7 +4,6 @@ import "@fontsource-variable/big-shoulders-display";
 import "@fontsource-variable/schibsted-grotesk";
 import "@fontsource-variable/jetbrains-mono";
 import { SiteNav } from "@/components/site-nav";
-import { ThemeSwitcher } from "@/components/theme-switcher";
 import { REPO_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -14,15 +13,9 @@ export const metadata: Metadata = {
     "Eight accessible AI-governance components for shadcn, with an MCP server that validates what coding agents write.",
 };
 
-// Runs before paint so the saved theme never flashes. Value is validated against a fixed list.
-const themeInit = `try{var t=localStorage.getItem("sr-theme");if(t==="light"||t==="high-contrast"||t==="obsidian")document.documentElement.dataset.theme=t}catch(e){}`;
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="obsidian" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInit }} />
-      </head>
+    <html lang="en" data-theme="obsidian">
       <body>
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-brand focus:px-3 focus:py-2 focus:text-brand-ink">
           Skip to content
@@ -35,12 +28,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
             <div className="flex items-center gap-1">
               <SiteNav />
-              <ThemeSwitcher />
             </div>
           </div>
         </header>
         <main id="main">{children}</main>
-        <footer className="mt-24 border-t border-line">
+        <footer className="relative z-10 mt-24 border-t border-line bg-canvas">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-[13px] text-ink-secondary">
             <p>Spanrail UI. MIT licensed. Extracted from Spanrail Cloud.</p>
             <ul className="flex flex-wrap gap-x-2">

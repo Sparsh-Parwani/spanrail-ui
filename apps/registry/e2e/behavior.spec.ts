@@ -55,14 +55,6 @@ test("optimistic-toast: failure injection rolls the row back and says why", asyn
   await expect(page.getByTestId("optimistic-status")).toContainText("Active");
 });
 
-test("theme switch persists across reload", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Theme").selectOption("light");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-});
-
 test("llms.txt and registry JSON are served", async ({ request }) => {
   const llms = await request.get("/llms.txt");
   expect(llms.ok()).toBe(true);
