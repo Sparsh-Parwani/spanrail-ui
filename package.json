@@ -1,0 +1,15 @@
+{
+  "name": "spanrail-ui-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "author": "Sparsh Parwani",
+  "license": "MIT",
+  "packageManager": "pnpm@12.26.0",
+  "engines": { "node": "26.x" },
+  "scripts": {
+    "tokens:build": "pnpm --filter @spanrail/tokens build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test"
+  }
+}

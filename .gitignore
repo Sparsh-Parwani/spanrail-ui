@@ -1,0 +1,17 @@
+node_modules/
+.pnpm-store/
+.next/
+dist/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+.vercel/
+# local secrets
+.env*
+!.env.example
+registry.json
+**/public/r/
+
+.vercel
+.env*
