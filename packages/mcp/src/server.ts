@@ -3,7 +3,7 @@ import { catalog, findComponent } from "@spanrail/catalog";
 import { renderLlmsFull, renderLlmsTxt } from "@spanrail/catalog/llms";
 import { z } from "zod";
 import { checkContrast, getComponent, getTokens, listComponents, suggestComponent, ToolError } from "./tools";
-import { MAX_CODE_CHARS, validateUsage } from "./validate";
+import { MAX_CODE_CHARS } from "./limits";
 
 export const VERSION = "0.1.0";
 
@@ -61,7 +61,8 @@ export function createServer({ baseUrl = "https://spanrail-ui.vercel.app" }: { b
       inputSchema: z.object({ code: z.string().min(1).max(MAX_CODE_CHARS) }),
       annotations: readOnly,
     },
-    ({ code }) => guarded(() => validateUsage(code)),
+    // The TypeScript compiler is large; load it on first use so the other five tools stay light on cold start.
+    ({ code }) => guarded(async () => (await import("./validate")).validateUsage(code)),
   );
 
   server.registerTool(

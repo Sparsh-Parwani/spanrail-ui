@@ -18,11 +18,7 @@ const badSnippet = `<ApprovalGate
   toolName="issue_refund"
   className="bg-red-500 outline-none"
 />`;
-const report = validateUsage(badSnippet);
-const reportText = [
-  `valid: ${report.valid}   errors: ${report.errors}`,
-  ...report.issues.slice(0, 6).map((i) => `${i.line}:${i.column}  ${i.rule}  ${i.message}`),
-].join("\n");
+
 
 const facts = [
   { n: String(catalog.length), label: "components" },
@@ -31,7 +27,13 @@ const facts = [
   { n: "6", label: "read-only MCP tools" },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const report = await validateUsage(badSnippet);
+  const reportText = [
+    `valid: ${report.valid}   errors: ${report.errors}`,
+    ...report.issues.slice(0, 6).map((i) => `${i.line}:${i.column}  ${i.rule}  ${i.message}`),
+  ].join("\n");
+
   return (
     <>
       <section aria-labelledby="hero" className="mx-auto grid max-w-7xl gap-10 px-4 pb-16 pt-12 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pt-20">

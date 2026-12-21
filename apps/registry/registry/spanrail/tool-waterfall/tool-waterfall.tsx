@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export type StepKind = "llm" | "tool" | "retrieval" | "guardrail" | "hitl" | "other";
@@ -119,16 +119,13 @@ function StepRow({ step, ctx, level }: { step: WaterfallStep; ctx: Ctx; level: n
   const status = STATUS[step.status];
   const left = Math.min(100, Math.max(0, (step.startMs / total) * 100));
   const width = Math.min(100 - left, Math.max(0.5, (Math.max(0, step.durationMs) / total) * 100));
-  const content = useMemo(
-    () => (
-      <>
-        <span className="truncate font-mono text-[13px]">{step.name}</span>
-        <span className="shrink-0 rounded bg-subtle px-1.5 py-0.5 text-[11px] text-ink-secondary">{kind.label}</span>
-        <span className={cn("shrink-0 text-[11px] font-medium", status.text)}>{status.label}</span>
-        <span className="ml-auto shrink-0 font-mono text-[12px] tabular-nums text-ink-secondary">{formatMs(step.durationMs)}</span>
-      </>
-    ),
-    [step.name, step.durationMs, kind.label, status.label, status.text],
+  const content = (
+    <>
+      <span className="truncate font-mono text-[13px]">{step.name}</span>
+      <span className="shrink-0 rounded bg-subtle px-1.5 py-0.5 text-[11px] text-ink-secondary">{kind.label}</span>
+      <span className={cn("shrink-0 text-[11px] font-medium", status.text)}>{status.label}</span>
+      <span className="ml-auto shrink-0 font-mono text-[12px] tabular-nums text-ink-secondary">{formatMs(step.durationMs)}</span>
+    </>
   );
 
   return (

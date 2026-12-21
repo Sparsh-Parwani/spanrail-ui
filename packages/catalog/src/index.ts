@@ -1,3 +1,6 @@
+// Each contract lives next to its component so the two cannot drift (a compile-time test in every
+// component enforces it), and the registry ships the meta file. catalog.test.ts fails if a component
+// folder exists without an entry below, so the relative imports cannot silently go stale.
 import { propsJsonSchema, type ComponentMeta } from "@spanrail/meta";
 import { approvalGateMeta } from "../../../apps/registry/registry/spanrail/approval-gate/approval-gate.meta";
 import { autonomySliderMeta } from "../../../apps/registry/registry/spanrail/autonomy-slider/autonomy-slider.meta";

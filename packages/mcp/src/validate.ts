@@ -1,5 +1,6 @@
 import ts from "typescript";
 import { catalog, type ComponentMeta } from "@spanrail/catalog";
+import { MAX_CODE_CHARS } from "./limits";
 import { closest, ToolError } from "./tools";
 
 export type Severity = "error" | "warning";
@@ -12,7 +13,7 @@ export interface Issue {
   fix?: string;
 }
 
-export const MAX_CODE_CHARS = 20_000;
+export { MAX_CODE_CHARS };
 /** Longest class-like token the rule regexes will inspect. Longer runs are not real utility classes. */
 const MAX_TOKEN_CHARS = 128;
 /** Upper bound on issues returned, so one request cannot produce megabytes of output. */

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { catalog, findComponent, installCommand } from "@spanrail/catalog";
 import { propRows } from "@spanrail/catalog/llms";
 import { CodeBlock } from "@/components/code-block";
-import { Demo } from "@/demos/demos";
+import { Demo } from "@/demos";
 
 export const dynamicParams = false;
 
