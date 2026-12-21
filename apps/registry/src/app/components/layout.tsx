@@ -8,7 +8,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
         <ol className="space-y-0.5 text-[14px]">
           {catalog.map((c, i) => (
             <li key={c.name}>
-              <Link href={`/components/${c.name}`} className="flex min-h-11 items-center gap-3 rounded-md px-2.5 text-ink-secondary hover:bg-subtle hover:text-ink-primary">
+              <Link href={`/components/${c.name}`} className="flex min-h-11 items-center gap-3 rounded-full px-3 text-ink-secondary hover:bg-subtle hover:text-ink-primary">
                 <span className="w-5 font-mono text-[12px] text-ink-muted">{String(i + 1).padStart(2, "0")}</span>
                 {c.title}
               </Link>

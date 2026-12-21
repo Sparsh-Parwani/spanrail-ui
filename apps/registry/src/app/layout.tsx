@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import "@fontsource-variable/big-shoulders-display";
-import "@fontsource-variable/schibsted-grotesk";
+import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/jetbrains-mono";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
-import { REPO_URL, SITE_URL } from "@/lib/site";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const DESCRIPTION = "Eight accessible AI-governance components for shadcn, with an MCP server that validates what coding agents write.";
@@ -24,40 +24,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-brand focus:px-3 focus:py-2 focus:text-brand-ink">
           Skip to content
         </a>
-        <header className="sticky top-0 z-40 border-b border-line bg-surface">
-          <div className="relative mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-3 px-4">
-            <Link href="/" className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap font-display text-xl font-extrabold uppercase leading-none tracking-wide sm:text-[22px]">
+        <header className="sticky top-0 z-40 h-14 bg-canvas px-3 py-1">
+          <div className="mx-auto flex h-12 max-w-7xl items-center justify-between gap-3 rounded-full bg-surface pl-5 pr-1 ring-1 ring-line [box-shadow:inset_0_1px_0_rgba(255,255,255,0.06)]">
+            <Link href="/" className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap text-lg font-semibold leading-none tracking-tight">
               <span aria-hidden="true" className="inline-block size-3 rounded-full bg-brand" />
               Spanrail UI
             </Link>
-            <div className="flex items-center gap-1">
-              <SiteNav />
-            </div>
+            <SiteNav />
           </div>
         </header>
         <main id="main">{children}</main>
-        <footer className="relative z-10 mt-24 border-t border-line bg-canvas">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-[13px] text-ink-secondary">
-            <p>Spanrail UI. MIT licensed. Extracted from Spanrail Cloud.</p>
-            <ul className="flex flex-wrap gap-x-2">
-              <li>
-                <a className="inline-flex min-h-11 items-center px-2 underline" href={REPO_URL} rel="noopener noreferrer">
-                  GitHub
-                </a>
-              </li>
-              <li>
-                <Link className="inline-flex min-h-11 items-center px-2 underline" href="/llms.txt">
-                  llms.txt
-                </Link>
-              </li>
-              <li>
-                <Link className="inline-flex min-h-11 items-center px-2 underline" href="/llms-full.txt">
-                  llms-full.txt
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </footer>
+        <SiteFooter />
       </body>
     </html>
   );

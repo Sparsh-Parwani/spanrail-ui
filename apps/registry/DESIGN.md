@@ -31,12 +31,12 @@ typography:
     lineHeight: 1
     letterSpacing: "-0.025em"
   title:
-    fontFamily: "Schibsted Grotesk Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Plus Jakarta Sans Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 600
     lineHeight: 1.4
   body:
-    fontFamily: "Schibsted Grotesk Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Plus Jakarta Sans Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.6
@@ -109,9 +109,9 @@ One cyan accent, one orange accent, and status colors reserved for outcomes. Val
 **The Word Beside The Light Rule.** A lamp never appears without its state word.
 
 ## Typography
-**Display Font:** Big Shoulders Display Variable (Arial Narrow fallback). **Body Font:** Schibsted Grotesk Variable. **Label/Mono Font:** JetBrains Mono Variable.
+**Display Font:** Big Shoulders Display Variable (Arial Narrow fallback). **Body Font:** Plus Jakarta Sans Variable. **Label/Mono Font:** JetBrains Mono Variable.
 
-Big Shoulders is a compressed signage voice: caps at weight 800, tight leading. Schibsted Grotesk keeps long reading comfortable. Mono carries everything the machine says.
+Plus Jakarta Sans carries both headings and long reading; headings are sentence case, never all caps. Surfaces are soft: 24-28px cards, pill buttons. Mono carries everything the machine says.
 
 ### Hierarchy
 - **Display** (800, clamp 2.6rem to 6rem, 0.88, -0.025em, uppercase): page hero only.

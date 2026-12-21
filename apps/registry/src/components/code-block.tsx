@@ -3,7 +3,7 @@ import { CopyButton } from "./copy-button";
 /** `wrap` is for one-line commands: on narrow screens they wrap instead of hiding the end of what you copy. */
 export function CodeBlock({ code, label, wrap = false }: { code: string; label: string; wrap?: boolean }) {
   return (
-    <div className="rounded-lg border border-line bg-canvas">
+    <div className="rounded-2xl border border-line bg-canvas">
       <div className="flex items-center justify-between border-b border-line pl-3">
         <span className="text-[12px] text-ink-secondary">{label}</span>
         <CopyButton text={code} />

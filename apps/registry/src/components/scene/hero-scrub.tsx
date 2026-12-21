@@ -14,14 +14,31 @@ const HEADER = 56;
 export function HeroScrub() {
   useEffect(() => {
     const measure = () => {
-      // On a phone the ring is larger than the screen, so its edge never cuts through the copy; the rail still converges in the middle.
+      const demo = document.getElementById("hero-demo");
+      const copy = document.getElementById("hero-copy");
+      if (innerWidth >= 1024 && demo && copy) {
+        // Wide screens: the ring frames the live demo, exactly as the gates do later. Hero sits at the top of the page.
+        const r = demo.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + scrollY + r.height / 2;
+        const textRight = copy.getBoundingClientRect().right;
+        sceneState.heroX = (cx / innerWidth) * 2 - 1;
+        sceneState.heroY = -((cy - innerHeight / 2) * 2) / innerHeight;
+        sceneState.heroDia = Math.min(innerHeight * 0.96, Math.hypot(r.width, Math.min(r.height, innerHeight - 96)) * 0.94, (2 * (cx - textRight - 8)) / 1.2);
+        return;
+      }
+      // Phones and tablets: the ring is larger than the screen so its edge never cuts through the copy; the rail still converges in the middle.
       sceneState.heroDia = innerWidth < 768 ? innerHeight * 1.5 : Math.min(innerHeight - HEADER, innerWidth) * 0.94;
       sceneState.heroX = 0;
       sceneState.heroY = -HEADER / innerHeight;
     };
     measure();
+    const ro = new ResizeObserver(measure);
+    const demoEl = document.getElementById("hero-demo");
+    if (demoEl) ro.observe(demoEl);
     addEventListener("resize", measure);
     return () => {
+      ro.disconnect();
       removeEventListener("resize", measure);
       sceneState.heroDia = 0;
     };

@@ -6,7 +6,6 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { CodeBlock } from "@/components/code-block";
-import { CueRunner } from "@/components/cue-runner";
 import { Lamp } from "@/components/lamp";
 import { sceneState } from "@/components/scene/scene-store";
 import { ClientDemo } from "@/demos/client-demo";
@@ -36,12 +35,44 @@ export function ShowStory({ cues }: { cues: Cue[] }) {
   return stage ? <PinnedStage cues={cues} /> : <CueList cues={cues} />;
 }
 
-/** Narrow, short or reduced-motion screens: the readable list. The camera still follows the scroll. */
+/**
+ * Phones, short screens and reduced motion: a deck of opaque cards that stack as you scroll (native position: sticky, no
+ * scroll hijacking), plus a bottom dock on phones that tracks the active cue and copies its install command. The rings
+ * are not drawn behind this layout, only a calm particle field.
+ */
 function CueList({ cues }: { cues: Cue[] }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  const [dockOn, setDockOn] = useState(false);
+  const [copied, setCopied] = useState(false);
+
   useEffect(() => {
     sceneState.stage = false;
+    const root = ref.current;
+    if (!root) return;
+    const slots = Array.from(root.querySelectorAll<HTMLElement>("[data-slot]"));
+    // Stacked cards stay pinned near the top, so "active" is the newest card that has reached the top band.
+    const inBand = new Set<number>();
+    const slotIo = new IntersectionObserver(
+      (es) => {
+        for (const e of es) {
+          const i = slots.indexOf(e.target as HTMLElement);
+          if (e.isIntersecting) inBand.add(i);
+          else inBand.delete(i);
+        }
+        if (inBand.size) setActive(Math.max(...inBand));
+      },
+      { rootMargin: "-72px 0px -70% 0px" },
+    );
+    slots.forEach((s) => slotIo.observe(s));
+    const dockIo = new IntersectionObserver(([e]) => setDockOn(!!e?.isIntersecting), { rootMargin: "-20% 0px -10% 0px" });
+    dockIo.observe(root);
+    return () => {
+      slotIo.disconnect();
+      dockIo.disconnect();
+    };
   }, []);
+
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
@@ -63,28 +94,62 @@ function CueList({ cues }: { cues: Cue[] }) {
     },
     { scope: ref },
   );
+
+  const cue = cues[active] ?? cues[0]!;
   return (
-    <div ref={ref} id="cue-sheet" className="mx-auto max-w-7xl scroll-mt-16">
-      <CueRunner>
-        <ol className="bg-canvas/95 px-4">
-          {cues.map((c, i) => (
-            <li key={c.name} data-cue className="cue-row relative grid grid-cols-[2.5rem_1fr] items-start gap-x-4 gap-y-2 py-5 sm:grid-cols-[3.5rem_1fr_auto]">
-              <span data-rule aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-px h-px origin-left bg-brand" />
-              <span className="font-mono text-2xl font-semibold leading-none text-ink-muted">{pad(i)}</span>
-              <div className="min-w-0 space-y-1">
-                <h3 className="text-xl font-semibold">
-                  <Link href={`/components/${c.name}`} className="cue-link hover:text-brand-text">
-                    {c.title}
-                  </Link>
-                </h3>
-                <p className="max-w-2xl text-[14px] text-ink-secondary">{c.purpose}</p>
-                <code className="block [overflow-wrap:anywhere] font-mono text-[12px] text-ink-muted">{c.install}</code>
+    <div ref={ref} id="cue-sheet" className="mx-auto max-w-2xl scroll-mt-16 px-4 pb-24 md:pb-4">
+      <ol>
+        {cues.map((c, i) => (
+          <li key={c.name} data-slot className="mb-[18svh] last:mb-0 motion-safe:sticky motion-reduce:mb-6" style={{ top: `calc(4.5rem + ${i * 12}px)` }}>
+            <article className="rounded-[28px] bg-subtle p-5 ring-1 ring-line [box-shadow:inset_0_1px_0_rgba(255,255,255,0.06),0_18px_40px_-18px_rgba(0,0,0,0.9)]">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-mono text-[13px] text-ink-secondary">
+                  {pad(i)} / {pad(cues.length - 1)}
+                </span>
+                <Lamp state="go" />
               </div>
-              <Lamp state="go" className="col-start-2 sm:col-start-3 sm:row-start-1" />
-            </li>
-          ))}
-        </ol>
-      </CueRunner>
+              <h3 className="mt-3 text-2xl font-semibold leading-tight">
+                <Link href={`/components/${c.name}`} className="hover:text-brand-text">
+                  {c.title}
+                </Link>
+              </h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-ink-secondary">{c.purpose}</p>
+              <div className="mt-4">
+                <CodeBlock wrap label="Install" code={c.install} />
+              </div>
+              <Link href={`/components/${c.name}`} className="mt-1 inline-flex min-h-11 items-center text-[14px] text-brand-text underline">
+                Read the contract
+              </Link>
+            </article>
+          </li>
+        ))}
+      </ol>
+
+      <div
+        role="group"
+        aria-label="Cue dock"
+        className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 rounded-full bg-surface py-1.5 pl-4 pr-1.5 ring-1 ring-line transition-[transform,opacity] duration-300 md:hidden ${dockOn ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0"}`}
+      >
+        <p className="min-w-0 truncate text-[13px]">
+          <span className="font-mono text-ink-secondary">{pad(active)}</span> <span className="font-medium">{cue.title}</span>
+        </p>
+        <button
+          type="button"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(cue.install);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1800);
+            } catch {}
+          }}
+          className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-brand px-5 text-[14px] font-semibold text-brand-ink"
+        >
+          {copied ? "Copied" : "Copy install"}
+        </button>
+        <span role="status" className="sr-only">
+          {copied ? "Install command copied" : ""}
+        </span>
+      </div>
     </div>
   );
 }
@@ -194,8 +259,8 @@ function PinnedStage({ cues }: { cues: Cue[] }) {
         <div aria-hidden="true" className="absolute inset-y-6 left-2 w-px bg-line">
           <div ref={bar} className="h-full w-px origin-top bg-brand" style={{ transform: "scaleY(0)" }} />
         </div>
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,25rem)_minmax(0,1fr)] gap-10 px-4">
-          <div ref={left} className="flex min-w-0 flex-col gap-4 self-center py-5">
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,27rem)_minmax(0,1fr)] gap-10 px-4">
+          <div ref={left} className="flex min-w-0 flex-col gap-4 self-center rounded-[28px] bg-canvas p-6 ring-1 ring-line">
             <div className="flex items-end justify-between gap-3">
               <span aria-hidden="true" className={`font-display text-[clamp(5rem,16vh,9rem)] font-extrabold leading-[0.8] ${called ? "text-brand-text" : "text-ink-muted"}`}>
                 {pad(active)}
@@ -205,13 +270,13 @@ function PinnedStage({ cues }: { cues: Cue[] }) {
             <p className="font-mono text-[13px] text-ink-secondary">
               Cue {pad(active)} of {pad(n - 1)}
             </p>
-            <h3 className="font-display text-5xl font-extrabold uppercase leading-[0.9] tracking-tight">{cue.title}</h3>
+            <h3 className="font-display text-5xl font-semibold leading-[0.9] tracking-tight">{cue.title}</h3>
             <p className="text-ink-secondary">{cue.purpose}</p>
             <CodeBlock wrap label="Install" code={cue.install} />
             <Link href={`/components/${cue.name}`} className="inline-flex min-h-11 items-center text-[14px] text-brand-text underline">
               Read the {cue.title} contract
             </Link>
-            <nav aria-label="Jump to cue" className="flex flex-wrap gap-1">
+            <nav aria-label="Jump to cue" className="flex gap-1">
               {cues.map((c, i) => (
                 <button
                   key={c.name}
@@ -219,14 +284,14 @@ function PinnedStage({ cues }: { cues: Cue[] }) {
                   onClick={() => jump(i)}
                   aria-label={`Cue ${pad(i)}: ${c.title}`}
                   aria-current={i === active ? "step" : undefined}
-                  className={`inline-flex size-11 items-center justify-center rounded-md border font-mono text-[13px] ${i === active ? "border-brand bg-brand text-brand-ink" : "border-control bg-subtle text-ink-primary hover:border-line-hover"}`}
+                  className={`inline-flex size-11 items-center justify-center rounded-full border font-mono text-[13px] ${i === active ? "border-brand bg-brand text-brand-ink" : "border-control bg-subtle text-ink-primary hover:border-line-hover"}`}
                 >
                   {pad(i)}
                 </button>
               ))}
             </nav>
           </div>
-          <div ref={right} className="mx-auto max-h-[calc(100dvh-6rem)] w-full min-w-0 max-w-[40rem] self-center overflow-y-auto rounded-lg bg-canvas p-5 ring-1 ring-line">
+          <div ref={right} className="mx-auto max-h-[calc(100dvh-6rem)] w-full min-w-0 max-w-[40rem] self-center overflow-y-auto rounded-[28px] bg-canvas p-5 ring-1 ring-line">
             <ClientDemo key={cue.name} name={cue.name} />
           </div>
         </div>

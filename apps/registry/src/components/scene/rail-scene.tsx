@@ -179,6 +179,27 @@ export default function RailScene() {
         return Object.assign(m, { sx: i % 2 ? 1 : -1, off: (i / 10) * railLen });
       });
 
+      // Hyperspeed streaks, static in the world so the camera flight stretches them past you. Desktop only.
+      if (!phone) {
+        const streakGeo = track(new THREE.BoxGeometry(0.022, 0.022, 1));
+        const streakMat = track(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+        const N = 900;
+        const streaks = new THREE.InstancedMesh(streakGeo, streakMat, N);
+        const col = new THREE.Color();
+        for (let i = 0; i < N; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = 4.2 + Math.pow(Math.random(), 0.7) * 11;
+          scratch.position.set(Math.cos(a) * r, Math.sin(a) * r * 0.75, 22 - Math.random() * railLen);
+          scratch.rotation.set(0, 0, 0);
+          scratch.scale.set(1, 1, 2 + Math.random() * 12);
+          scratch.updateMatrix();
+          streaks.setMatrixAt(i, scratch.matrix);
+          streaks.setColorAt(i, col.copy(Math.random() > 0.8 ? SPARK : CYAN).multiplyScalar(0.5 + Math.random() * 0.5));
+        }
+        streaks.frustumCulled = false;
+        world.add(streaks);
+      }
+
       // Particles
       const n = phone ? 1400 : 3200;
       const pos = new Float32Array(n * 3);
@@ -208,6 +229,14 @@ export default function RailScene() {
       const points = new THREE.Points(pGeo, pMat);
       points.frustumCulled = false;
       world.add(points);
+
+      // Phones get a calm particle field only: rings, rails and pulses would sit behind the copy and cut through it.
+      if (phone) {
+        for (const g of gates) g.g.visible = false;
+        for (const { r } of rails) r.visible = false;
+        sleepers.visible = false;
+        for (const p of pulses) p.visible = false;
+      }
 
       const size = () => {
         renderer.setSize(innerWidth, innerHeight, false);
@@ -271,7 +300,7 @@ export default function RailScene() {
         for (let i = 0; i < gates.length; i++) {
           const gt = gates[i]!;
           gt.g.scale.setScalar(i === 0 ? kEntry : gk);
-          gt.g.visible = Math.abs(gt.g.position.z - cz) < 100;
+          gt.g.visible = !phone && Math.abs(gt.g.position.z - cz) < 100;
           if (!reduced) {
             gt.dial.rotation.z += dt * 0.12 * gt.dir;
             gt.inner.rotation.z -= dt * 0.3 * gt.dir;

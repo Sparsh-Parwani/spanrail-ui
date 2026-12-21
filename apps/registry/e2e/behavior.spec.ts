@@ -81,5 +81,47 @@ test("home: reduced motion gets the plain readable cue list", async ({ page }) =
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Optimistic toast" })).toBeVisible();
-  await expect(page.locator("[data-cue]")).toHaveCount(8);
+  await expect(page.locator("[data-slot]")).toHaveCount(8);
+});
+
+test("nav stays visible after scrolling a long way", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.getByRole("link", { name: "Spanrail UI" }).first()).toBeInViewport();
+  const top = await page.getByRole("banner").evaluate((h) => Math.round(h.getBoundingClientRect().top));
+  expect(top).toBe(0);
+});
+
+test("mobile menu opens, closes on Escape and returns focus", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/");
+  const btn = page.getByRole("button", { name: "Menu" });
+  await btn.click();
+  await expect(page.getByRole("navigation", { name: "Primary mobile" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("navigation", { name: "Primary mobile" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Menu" })).toBeFocused();
+});
+
+test("footer credits the author and links to the portfolio", async ({ page }) => {
+  await page.goto("/");
+  const a = page.getByRole("link", { name: /Sparsh Parwani/ });
+  await expect(a).toHaveAttribute("href", "https://sparshparwaniportfolio.vercel.app/");
+  await expect(a).toHaveAttribute("target", "_blank");
+  await expect(a).toHaveAttribute("rel", /noopener/);
+});
+
+test("home: phone gets stacked cards and a working dock, no horizontal overflow", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("/");
+  await expect(page.locator("[data-slot]")).toHaveCount(8);
+  const dock = page.getByRole("group", { name: "Cue dock" });
+  await page.locator("#cue-sheet").scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 500));
+  await expect(dock).toBeVisible();
+  await dock.getByRole("button", { name: "Copy install" }).click();
+  await expect(dock.getByRole("button", { name: "Copied" })).toBeVisible();
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(over).toBeLessThanOrEqual(0);
 });
