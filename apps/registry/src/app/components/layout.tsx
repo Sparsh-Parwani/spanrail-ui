@@ -3,8 +3,8 @@ import { catalog } from "@spanrail/catalog";
 
 export default function DocsLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex max-w-7xl">
-      <nav aria-label="Components" className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-64 shrink-0 overflow-y-auto border-r border-line p-3 lg:block">
+    <div className="mx-auto flex max-w-[1080px]">
+      <nav aria-label="Components" className="sticky top-(--nav-h) hidden h-[calc(100dvh-var(--nav-h))] w-64 shrink-0 overflow-y-auto border-r border-line p-3 lg:block">
         <ol className="space-y-0.5 text-[14px]">
           {catalog.map((c, i) => (
             <li key={c.name}>

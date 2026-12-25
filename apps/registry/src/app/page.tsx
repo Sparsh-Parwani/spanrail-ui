@@ -1,14 +1,19 @@
 import Link from "next/link";
+import { SiteBackground } from "@/components/background/site-background";
 import { catalog, installCommand } from "@spanrail/catalog";
-import { validateUsage } from "@spanrail/mcp/src";
+import { AgentSection } from "@/components/agents/agent-section";
 import { CodeBlock } from "@/components/code-block";
+import { GateProvider } from "@/components/hero/gate-context";
+import { GoldGate } from "@/components/hero/gold-gate";
 import { HeroDemo } from "@/components/hero-demo";
-import { Lamp } from "@/components/lamp";
-import { HeroScrub } from "@/components/scene/hero-scrub";
-import { RailSceneLoader } from "@/components/scene/rail-scene-loader";
-import { ShowStory } from "@/components/show-story";
-import SpotlightCard from "@/components/vendor/react-bits/spotlight-card";
-import { SITE_URL } from "@/lib/site";
+import { InstallPicker } from "@/components/install-picker";
+import { PieceCarousel } from "@/components/piece-carousel";
+import { ProofBand } from "@/components/proof/proof-band";
+import { Sketch } from "@/components/proof/proof-charts";
+import { agentRun } from "@/lib/agent-run";
+import { installPieces } from "@/lib/install";
+import { proofMetrics } from "@/lib/metrics";
+import { REPO_URL, SITE_URL } from "@/lib/site";
 
 const setup = `{
   "registries": {
@@ -16,153 +21,130 @@ const setup = `{
   }
 }`;
 
-// A deliberately bad snippet, checked by the same function the MCP server runs. Output is computed at build time.
-const badSnippet = `<ApprovalGate
-  toolName="issue_refund"
-  className="bg-red-500 outline-none"
-/>`;
+/** One short line per card. The full purpose stays in the contract, on the component page. */
+const LINES: Record<string, string> = {
+  "approval-gate": "Stops a risky call until someone decides.",
+  "triage-bar": "Clear a review queue from the keyboard.",
+  "tool-waterfall": "See every step of an agent run.",
+  "streaming-form": "Fields fill in as the agent writes.",
+  "citation-inspector": "Check the source behind every claim.",
+  "autonomy-slider": "Set how much the agent decides alone.",
+  "secret-field": "Shows a new key once.",
+  "optimistic-toast": "Instant changes, undone if the server says no.",
+};
 
 export default async function HomePage() {
-  const report = await validateUsage(badSnippet);
-  const reportText = `valid: ${report.valid}   errors: ${report.errors}`;
   const cues = catalog.map((c) => ({
     name: c.name,
     title: c.title,
-    purpose: c.purpose.split(". ")[0]!.replace(/\.$/, "") + ".",
+    purpose: LINES[c.name] ?? c.purpose,
     install: installCommand(c.name),
   }));
 
   return (
     <>
-      <RailSceneLoader />
-      <HeroScrub />
-      <div className="relative z-10">
-        <section id="hero-section" aria-labelledby="hero" className="mx-auto grid min-h-[calc(100dvh-3.5rem)] max-w-7xl items-center gap-8 px-4 py-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-10">
-          <div id="hero-copy" className="flex min-w-0 flex-col items-center gap-5 text-center md:rounded-[28px] md:bg-canvas md:p-6 md:ring-1 md:ring-line lg:items-start lg:text-left">
-            <h1 id="hero" className="max-w-[11em] text-balance font-display text-[clamp(2.2rem,4vw,3.3rem)] font-semibold leading-[0.95] tracking-tight lg:text-[clamp(2rem,3vw,2.7rem)]">
-              Your agent proposes. A human calls the cue.
-            </h1>
-            <p className="max-w-xl text-base text-ink-secondary sm:text-lg lg:text-[15px]">
-              Eight accessible primitives for human-in-the-loop agent UIs, installable with the shadcn CLI. An MCP server lets your coding agent
-              look up the real props and rejects code that breaks them.
-            </p>
-            <div className="w-full max-w-md space-y-3 text-left">
-              <CodeBlock wrap label="Install a component" code={installCommand("approval-gate")} />
+      <SiteBackground />
+      <div className="relative z-10 overflow-x-clip">
+        <GateProvider>
+          <section id="start" aria-labelledby="hero" className="shell relative isolate pt-8 md:pt-14">
+            <div className="grid items-center gap-4 sm:gap-6 lg:grid-cols-12">
+              <div className="relative isolate min-w-0 lg:col-span-7">
+                {/* Shade between the threads and the copy, so the text keeps its contrast wherever a thread passes. */}
+                <div aria-hidden="true" className="copy-shade" />
+                <h1 id="hero" className="display-h1 max-w-[10.4em] lg:text-[clamp(2.5rem,4.4vw,3.55rem)]">
+                  UI for agents that ask first<span className="text-spark">.</span>
+                </h1>
+                <p className="mt-3 max-w-[36rem] text-[14px] leading-relaxed text-ink-secondary lg:mt-4 lg:text-[16px]">
+                  Eight accessible components, one shadcn command.
+                </p>
+                {/* The narrow gap keeps both on one line at 390px in the fallback font and in the real one, so nothing jumps. */}
+                <div className="mt-5 flex flex-wrap gap-x-2 gap-y-3 sm:gap-3">
+                  <a href="#cue-sheet" className="btn-primary min-h-[46px] px-6">
+                    Browse components
+                  </a>
+                  <a href="#stage" className="btn-secondary min-h-[46px] px-5">
+                    Try the live gate
+                  </a>
+                </div>
+                <div className="mt-4 max-w-md">
+                  <CodeBlock wrap label="Install a component" code={installCommand("approval-gate")} />
+                </div>
+                <p className="mt-2 text-[14px] text-ink-secondary">
+                  Using an AI coding agent?{" "}
+                  <a href="#agents" className="inline-flex min-h-11 items-center text-brand-text underline">
+                    Give it the contracts over MCP
+                  </a>
+                </p>
+              </div>
+              <div className="relative min-w-0 lg:col-span-5">
+                <div aria-hidden="true" className="threads-still">
+                  <div className="threads-pulse" />
+                </div>
+                <GoldGate className="h-[260px] sm:h-[340px] lg:h-[440px]" />
+              </div>
             </div>
-            <p className="text-[14px] text-ink-secondary">
-              Using an AI coding agent?{" "}
-              <a href="#agents" className="inline-flex min-h-11 items-center text-brand-text underline">
-                Give it the contracts over MCP
-              </a>
-            </p>
-            <p className="flex items-center gap-3 font-mono text-[13px] text-ink-secondary">
-              <Lamp state="standby" />
-              <span>Scroll to call the cue</span>
-            </p>
-          </div>
-          <div id="hero-demo" role="group" aria-label="Live Approval gate demo" className="mx-auto min-h-[56rem] w-full md:min-h-[42rem] lg:min-h-[38rem] min-w-0 max-w-[40rem] rounded-[28px] bg-canvas p-5 ring-1 ring-line">
-            <HeroDemo name="approval-gate" />
-          </div>
+
+            <div id="stage" className="relative mt-6 overflow-hidden rounded-2xl border border-line bg-surface [box-shadow:var(--shadow-stage)] sm:rounded-3xl md:mt-10">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 border-b border-line px-4 py-2 md:px-8 md:py-3">
+                <p className="flex items-baseline gap-3 text-[14px] font-medium">
+                  Approval gate <span className="font-mono text-[12px] font-normal text-ink-secondary">Live</span>
+                </p>
+                <Link href="/components/approval-gate" className="inline-flex min-h-11 items-center text-[14px] text-brand-text underline">
+                  Read the contract
+                </Link>
+              </div>
+              <div role="group" aria-label="Live Approval gate demo" className="min-h-[52rem] min-w-0 p-3 sm:min-h-[44rem] md:min-h-[38rem] md:p-6">
+                <HeroDemo />
+              </div>
+            </div>
+          </section>
+        </GateProvider>
+
+        <section id="cue-sheet" aria-labelledby="sheet-h" className="shell relative pt-14 md:pt-20">
+          <h2 id="sheet-h" className="display-h2">
+            The cue sheet
+          </h2>
+          <p className="mt-3 mb-8 text-ink-secondary">Eight moments an agent needs a human.</p>
+          <PieceCarousel pieces={cues} />
         </section>
 
-        <div className="mx-auto max-w-7xl px-4 pb-10">
-          <div className="max-w-md space-y-3 py-5 md:rounded-[28px] md:bg-canvas md:p-6 md:ring-1 md:ring-line">
-            <h2 id="sheet-h" className="font-display text-5xl font-semibold leading-none tracking-tight">
-              The cue sheet
-            </h2>
-            <p className="text-ink-secondary">
-              Eight cues, one per component. Each one is the moment a human has to be in the loop, built so it is fast to use, impossible to
-              misread, and checked in all three themes.
-            </p>
-            <p className="font-mono text-[13px] text-ink-secondary">
-              {catalog.length} cues · 3 themes · 105 contrast pairs checked at build · 6 read-only MCP tools
-            </p>
-          </div>
-        </div>
-        <ShowStory cues={cues} />
-
-        <section aria-labelledby="proof-h" className="relative bg-canvas mx-auto max-w-7xl px-4 pt-24">
-          <h2 id="proof-h" className="max-w-xl font-display text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+        <section id="proof" aria-labelledby="proof-h" className="lazy-section shell relative pt-14 [--phone-height:1473px] md:pt-20">
+          <h2 id="proof-h" className="display-h2">
             Built to be checked, not trusted
           </h2>
-          <ul className="mt-8 grid gap-3 md:grid-cols-6">
-            <li className="md:col-span-3 md:row-span-2">
-              <SpotlightCard spotlightColor="#2ea8d1" className="h-full !p-6 md:!p-8" style={{ "--spotlight-card-surface": "var(--bg-surface-solid)" } as React.CSSProperties}>
-                <p className="font-display text-[clamp(4.5rem,12vw,8rem)] font-semibold leading-none tracking-tight text-brand-text">105</p>
-                <p className="mt-4 max-w-sm text-lg font-medium">Color pairs measured for contrast at build time.</p>
-                <p className="mt-2 max-w-sm text-[14px] text-ink-secondary">
-                  Every text and control pairing in the tokens is computed against its background. If one drops below WCAG 2.2 AA, the build fails.
-                </p>
-              </SpotlightCard>
-            </li>
-            <li className="md:col-span-3">
-              <SpotlightCard spotlightColor="#f2994a" className="h-full !p-6" style={{ "--spotlight-card-surface": "var(--bg-surface-solid)" } as React.CSSProperties}>
-                <p className="font-display text-6xl font-semibold leading-none tracking-tight">
-                  {catalog.length}
-                  <span className="ml-2 text-xl font-medium text-ink-secondary">components</span>
-                </p>
-                <p className="mt-3 text-[14px] text-ink-secondary">Each one ships its keyboard path, accessible names and a stated list of common mistakes.</p>
-              </SpotlightCard>
-            </li>
-            <li className="md:col-span-3">
-              <SpotlightCard spotlightColor="#2ea8d1" className="h-full !p-6" style={{ "--spotlight-card-surface": "var(--bg-surface-solid)" } as React.CSSProperties}>
-                <p className="font-display text-6xl font-semibold leading-none tracking-tight">
-                  6<span className="ml-2 text-xl font-medium text-ink-secondary">read-only MCP tools</span>
-                </p>
-                <p className="mt-3 text-[14px] text-ink-secondary">Your coding agent can look up props and validate its own code. None of them can change anything.</p>
-              </SpotlightCard>
-            </li>
-          </ul>
+          <p className="mt-3 mb-8 text-ink-secondary">Counted from the source at build time.</p>
+          <ProofBand metrics={proofMetrics()} />
         </section>
 
-<section id="agents" aria-labelledby="agents-h" className="relative bg-canvas mx-auto grid max-w-7xl scroll-mt-16 gap-10 px-4 pt-24 lg:grid-cols-2 lg:gap-14">
-        <div className="min-w-0 space-y-4">
-          <h2 id="agents-h" className="font-display text-5xl font-semibold leading-none tracking-tight">
+        <section id="agents" aria-labelledby="agents-h" className="lazy-section shell relative pt-14 [--phone-height:1190px] md:pt-20">
+          <h2 id="agents-h" className="display-h2">
             Checked before it ships
           </h2>
-          <p className="text-ink-secondary">
-            The MCP server is the stage manager for your coding agent. It looks up exact props, then runs{" "}
-            <code className="font-mono text-[13px]">validate_usage</code> over what the agent wrote: unknown props, missing callbacks,
-            hard-coded colors, <code className="font-mono text-[13px]">asChild</code>, icon-only buttons with no name.
-          </p>
-          <p className="text-[14px] text-ink-secondary">
-            The output on the right is the real result for that snippet, computed when this page was built. Rules for agents live in{" "}
-            <Link href="/llms.txt" className="text-brand-text underline">
-              llms.txt
-            </Link>
-            .
-          </p>
-        </div>
-        <div className="min-w-0 space-y-3">
-          <CodeBlock label="Snippet an agent wrote" code={badSnippet} />
-          <SpotlightCard spotlightColor="#2ea8d1" className="!rounded-2xl !p-0" style={{ "--spotlight-card-surface": "var(--bg-surface-solid)" } as React.CSSProperties}>
-            <p className="border-b border-line px-3 py-2 text-[12px] text-ink-secondary">validate_usage result</p>
-            <p className="px-3 pt-3 font-mono text-[12.5px]">{reportText}</p>
-            <ol aria-label="Issues found" className="p-3 font-mono text-[12.5px]">
-              {report.issues.slice(0, 6).map((i, n) => (
-                <li key={n} className="cue-row grid grid-cols-[2rem_1fr] gap-x-2 py-2">
-                  <span className="text-ink-muted">{String(n + 1).padStart(2, "0")}</span>
-                  <span className="min-w-0 break-words">
-                    <span className="text-fail">[ {i.severity.toUpperCase()} ]</span> {i.rule} <span className="text-ink-muted">{i.line}:{i.column}</span>
-                    <span className="block text-ink-secondary">{i.message}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </SpotlightCard>
-        </div>
-      </section>
+          <p className="mt-3 mb-8 text-ink-secondary">Your agent&rsquo;s four calls. Real output.</p>
+          <AgentSection run={await agentRun()}>
+            <CodeBlock wrap label="Connect Claude Code" code={`claude mcp add --transport http spanrail ${SITE_URL}/mcp`} />
+            <p className="mt-1 flex flex-wrap gap-x-5 text-[14px]">
+              <a href={`${REPO_URL}/blob/main/packages/mcp/README.md`} className="inline-flex min-h-11 items-center text-brand-text underline">
+                Other clients
+              </a>
+              <Link href="/llms.txt" prefetch={false} className="inline-flex min-h-11 items-center text-brand-text underline">
+                Rules for agents
+              </Link>
+            </p>
+          </AgentSection>
+        </section>
 
-      <section id="install" aria-labelledby="install-h" className="relative bg-canvas mx-auto max-w-7xl scroll-mt-16 space-y-6 px-4 pt-24">
-        <h2 id="install-h" className="font-display text-5xl font-semibold leading-none tracking-tight">
-          Bring it in
-        </h2>
-        <p className="max-w-2xl text-ink-secondary">Add the registry to components.json, then install the theme and any component.</p>
-        <div className="grid gap-3 lg:grid-cols-2 [&>*]:min-w-0">
-          <CodeBlock label="components.json" code={setup} />
-          <CodeBlock label="Terminal" code={`npx shadcn@latest add @spanrail/theme-spanrail\n${installCommand("approval-gate")}`} />
-        </div>
-      </section>
+        <section id="install" aria-labelledby="install-h" className="lazy-section shell relative pt-14 [--phone-height:1369px] md:pt-20">
+          <h2 id="install-h" className="display-h2">
+            Bring it in
+          </h2>
+          <p className="mt-3 mb-8 text-ink-secondary">Pick your pieces. The code is yours.</p>
+          <InstallPicker
+            pieces={installPieces()}
+            setup={setup}
+            sketches={Object.fromEntries(catalog.map((c) => [c.name, <Sketch key={c.name} name={c.name} className="w-full" />]))}
+          />
+        </section>
       </div>
     </>
   );

@@ -102,7 +102,7 @@ packages/mcp/      @spanrail/mcp: tools, validator, stdio bin
 
 - **Contrast:** 105 declared foreground/background pairs are checked in all three themes (text 4.5:1, UI 3:1). The build fails on any miss.
 - **axe in jsdom:** every component in every state it supports.
-- **axe in a real browser:** WCAG 2.2 AA tags on every page, in 3 themes, at desktop and Pixel 7 widths, including open popover, edit form and revealed-secret states.
+- **axe in a real browser:** WCAG 2.2 AA tags on the home and component pages in the obsidian theme (the only one the site ships), at desktop and Pixel 7 widths, including open popover, edit form and revealed-secret states.
 - **Layout shift:** `streaming-form` is measured with `PerformanceObserver` while a stream replays and must total 0.
 - **MCP:** handler tests, an in-memory client/server round trip, the built bundle driven over stdio, and the HTTP route driven by the real client transport.
 

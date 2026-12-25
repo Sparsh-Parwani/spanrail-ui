@@ -9,10 +9,15 @@
 - CI: least-privilege token and actions pinned to commit SHAs. `shadcn` is pinned.
 
 ### Site
-- Home page rebuilt as a scroll story: a fixed WebGL scene (three.js) flies a camera down a rail through an entry ring and eight gates, and each gate frames its component's live demo. Native scrolling, no scroll hijacking.
-- Phones, short screens and reduced motion get a plain cue list; the scene loads after idle, pauses when hidden and lowers its own quality on slow frames.
+- New design across the site, in the Spanrail family: a golden gate that opens when you approve the live demo, with threads of light crossing behind it (React Bits Web Threads, site only). The three.js scene is gone.
+- The cue sheet is a deck of the eight real components. On wide screens it turns with the scroll, and so do the four steps of a coding agent's run ("Checked before it ships"). Scrolling stays native; phones, short screens and reduced motion get the same content without pinning.
+- "Built to be checked, not trusted" draws one mark per thing counted, and every number is computed from the source at build.
+- "Bring it in" builds one install command from the components you pick.
+- New footer, 404 page and social card. Props tables fit phones.
+- Faster: a component page loads only its own demo (about 60 KB less JavaScript), and the home page no longer fetches demo code it does not run.
+- Copy buttons show "Copied". The phone menu closes and the section highlight follows when the page changes. A second demo key on the Secret field page can be revealed.
 - Removed the theme switcher; the site is obsidian only (the token package still ships three themes).
-- `@spanrail/mcp`: `validateUsage` is now async (it loads the TypeScript compiler lazily). Callers must `await` it.
+- `@spanrail/mcp`: exports `TOOL_INPUTS`, the input names of every tool. `validateUsage` is now async (it loads the TypeScript compiler lazily). Callers must `await` it.
 
 ## 0.1.0
 

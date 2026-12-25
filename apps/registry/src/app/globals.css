@@ -9,20 +9,229 @@
   size-adjust: 106.2%;
 }
 
-@theme inline {
-  --font-sans: "Plus Jakarta Sans Variable", "Jakarta Fallback", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Plus Jakarta Sans Variable", "Jakarta Fallback", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+/* The same for mono: Consolas is narrower, so commands would wrap differently once JetBrains Mono loads. */
+@font-face {
+  font-family: "JetBrains Fallback";
+  src: local("Consolas");
+  size-adjust: 109.1%;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  border-color: var(--border-whisper);
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", "Jakarta Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Fallback", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* In the base layer so border-color utilities can override the default hairline. */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-color: var(--border-whisper);
+  }
+  /* Plus Jakarta Sans has narrow word spaces: at 11 to 16px, words run together without this. Headings set their own. */
+  body {
+    letter-spacing: 0.012em;
+    word-spacing: 0.1em;
+  }
+  /* Browsers reset this on form controls. */
+  button,
+  input,
+  select,
+  textarea {
+    word-spacing: inherit;
+  }
+  code,
+  kbd,
+  pre,
+  samp,
+  .font-mono {
+    letter-spacing: 0;
+    word-spacing: 0;
+    /* Joined "--" and "/>" are easy to misread in a command. */
+    font-variant-ligatures: none;
+  }
+}
+
+/* The Spanrail design system, carried over from spanrail.vercel.app. Colors come from @spanrail/tokens. */
+:root {
+  --nav-h: 3.5rem;
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-stage: 0 1px 2px rgb(0 0 0 / 0.28), 0 22px 52px -18px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(240 245 247 / 0.06);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.22), inset 0 1px 0 rgb(240 245 247 / 0.05);
+}
+@media (min-width: 768px) {
+  :root {
+    --nav-h: 4rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@utility shell {
+  width: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @variant sm {
+    padding-inline: 1.5rem;
+  }
+  @variant md {
+    padding-inline: 2rem;
+  }
+}
+
+@utility display-h1 {
+  font-size: clamp(2.2rem, 4.8vw, 4.125rem);
+  line-height: 1.06;
+  letter-spacing: -0.032em;
+  word-spacing: 0;
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+@utility display-h2 {
+  font-size: clamp(1.68rem, 3vw, 2.5rem);
+  line-height: 1.12;
+  letter-spacing: -0.028em;
+  word-spacing: 0;
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+@utility card {
+  background-color: var(--bg-surface-solid);
+  border: 1px solid var(--border-whisper);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-card);
+}
+
+@layer components {
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 1.25rem;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      transform 180ms var(--ease-enter),
+      background-color 200ms var(--ease-enter),
+      border-color 200ms var(--ease-enter);
+  }
+  .btn-primary {
+    background-color: var(--ink-primary);
+    color: var(--bg-canvas);
+  }
+  .btn-primary:hover {
+    background-color: color-mix(in srgb, var(--ink-primary) 90%, var(--accent-brand));
+  }
+  .btn-secondary {
+    background-color: var(--bg-subtle);
+    border-color: var(--border-whisper);
+    color: var(--ink-primary);
+  }
+  .btn-secondary:hover {
+    border-color: var(--border-hover);
+  }
+  .btn-primary:active,
+  .btn-secondary:active {
+    transform: scale(0.97);
+  }
+}
+
+/* Darkens the threads behind the hero copy so the text keeps its contrast wherever one passes. */
+.copy-shade {
+  --shade: color-mix(in srgb, var(--bg-canvas) 88%, transparent);
+  position: absolute;
+  inset: -0.75rem 0 -0.75rem -0.5rem;
+  z-index: -1;
+  border-radius: 1rem;
+  background-color: var(--shade);
+  box-shadow: 0 0 3rem 2.75rem var(--shade);
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .copy-shade {
+    right: 5.5rem;
+  }
+}
+
+/* A still of the background threads for screens that never run the canvas: phones and reduced motion.
+   Its crossing point (71% 40%) sits on the middle of the gold gate; on phones it turns so the threads come down past the copy. */
+.threads-still {
+  display: none;
+  position: absolute;
+  z-index: -2;
+  left: 50%;
+  top: 50%;
+  width: max(1440px, 125vw);
+  aspect-ratio: 1440 / 900;
+  background: url("/threads.avif") center / 100% 100% no-repeat;
+  transform: translate(-71%, -40%);
+  transform-origin: 71% 40%;
+  pointer-events: none;
+}
+@media (max-width: 767px), (prefers-reduced-motion: reduce) {
+  .threads-still {
+    display: block;
+  }
+}
+@media (max-width: 767px) {
+  .threads-still {
+    transform: translate(-71%, -40%) rotate(58deg);
+  }
+}
+
+/* Phones have no canvas, so a band of light runs along the still threads instead. Only a transform moves. */
+.threads-pulse {
+  display: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* Applied twice, which keeps the light on the threads and off their soft glow. */
+  mask:
+    url("/threads.avif") center / 100% 100% no-repeat,
+    url("/threads.avif") center / 100% 100% no-repeat;
+  mask-composite: intersect;
+}
+.threads-pulse::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 22%;
+  background: linear-gradient(90deg, transparent, var(--ink-primary) 75%, transparent);
+  transform: translateX(60%);
+  animation: thread-pulse 3.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes thread-pulse {
+  80%,
+  100% {
+    transform: translateX(400%);
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .threads-pulse {
+    display: block;
+  }
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--accent-spark) 28%, transparent);
 }
 
 html {
+  scroll-padding-top: calc(var(--nav-h) + 0.75rem);
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-sans);
@@ -32,6 +241,7 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
+  overflow-x: clip;
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
 }
@@ -51,75 +261,101 @@ body {
   }
 }
 
-/* Cue lamps: shape and text carry the state, color only reinforces it. */
-.lamp {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--ink-secondary);
-}
-.lamp-text {
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-}
-.lamp-dot {
-  inline-size: 0.75rem;
-  block-size: 0.75rem;
-  border-radius: 9999px;
-  border: 2px solid var(--ink-muted);
-  background: transparent;
-  flex: none;
-}
-.lamp[data-state="standby"] .lamp-dot {
-  border-color: var(--accent-spark);
-  animation: lamp-breathe 1.6s ease-in-out infinite;
-}
-.lamp[data-state="go"] .lamp-dot {
-  border-color: var(--accent-brand);
-  background: var(--accent-brand);
-}
-.lamp[data-state="held"] .lamp-dot {
-  border-color: var(--status-fail);
-  border-radius: 2px;
-  background: var(--status-fail);
-}
-@keyframes lamp-breathe {
-  50% {
-    opacity: 0.35;
+/* The deck of components and the agent run pin below the nav while their track scrolls past, for --story-run. Native scrolling, and
+   only where the taller of the two (601px) fits. lib/use-scroll-steps.ts turns the steps wherever this makes the pin sticky. */
+@media (min-width: 1024px) and (min-height: 680px) and (prefers-reduced-motion: no-preference) {
+  .story-pin {
+    position: sticky;
+    top: max(var(--nav-h) + 0.5rem, (100vh + var(--nav-h) - 601px) / 2);
+  }
+  /* A demo that grows, such as an open edit form, scrolls inside its card. A taller deck would run off the screen it is pinned to. */
+  .story-pin [data-card-body] {
+    max-height: 513px;
+    overflow-y: auto;
+  }
+  .story-track::after {
+    content: "";
+    display: block;
+    height: var(--story-run);
   }
 }
 
-/* The cue sheet: ruled rows on the blackout. */
-.cue-row {
-  border-block-start: 1px solid var(--border-whisper);
+/* Proof band: every mark is settled in the HTML. The script arms the band while it is off screen, then lets the marks grow in. */
+.proof-band [data-mark] {
+  transform-box: fill-box;
+  transform-origin: center;
 }
-.cue-row:last-child {
-  border-block-end: 1px solid var(--border-whisper);
+.proof-band[data-state="run"] [data-mark] {
+  transition: transform 480ms var(--ease-enter) calc(var(--at, 0) * 620ms);
 }
-.cue-link::after {
-  content: "";
-  position: absolute;
-  inset: 0;
+.proof-band[data-state="armed"] [data-mark] {
+  transform: scale(0);
 }
 
-/* Footer rises into place as it enters the viewport. Compositor-only; supported browsers only; skipped under reduced motion. */
-@keyframes footer-rise {
+/* Phones skip the layout of the long sections below the fold until they are near. --phone-height holds the
+   place of the content, without the section's padding, so links to a section still land on it. */
+@media (max-width: 639px) {
+  .lazy-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto var(--phone-height);
+  }
+}
+
+/* Agent run: rows are settled in the HTML. They wait to the right while the section is off screen, then slide in, and do so again
+   for each step that is opened. Transform only. */
+.agent-run [role="tabpanel"],
+.agent-run [role="tabpanel"] * {
+  /* The reduced-motion rule gives everything a tiny transition. Visibility is inherited, so it would clear one level per frame. */
+  transition: none;
+}
+.agent-run[data-state="armed"] [data-active] [data-row] {
+  transform: translateX(2rem);
+}
+.agent-run[data-state="run"] [data-active] [data-row] {
+  animation: agent-row 520ms var(--ease-enter) calc(var(--i, 0) * 60ms) backwards;
+}
+@keyframes agent-row {
   from {
-    transform: translateY(48px);
-  }
-  to {
-    transform: none;
+    transform: translateX(2rem);
   }
 }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .site-footer > div {
-      animation: footer-rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 90%;
-    }
+
+/* Footer wordmark: letters rise out of their own baseline, one after another. Only the bottom edge clips, so they can lift on hover. */
+.split-text {
+  clip-path: inset(-50% -5% 0);
+  font-weight: 500;
+  line-height: 1.16;
+  letter-spacing: -0.05em;
+  word-spacing: 0;
+  white-space: pre;
+}
+.split-text > span {
+  display: inline-block;
+}
+.split-text[data-state="armed"] > span {
+  transform: translateY(105%);
+}
+.split-text[data-state="run"] > span {
+  transition: transform 900ms var(--ease-enter) calc(var(--i) * 45ms);
+}
+
+/* Where the canvas does not run, the still threads cross behind the wordmark on the home page. */
+.threads-finale {
+  display: none;
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  /* The crossing sits at 71% of the picture, so it takes 176vw to reach the right edge of the screen. */
+  width: max(1000px, 176vw);
+  height: max(625px, 78vw);
+  background: url("/threads.avif") center / 100% 100% no-repeat;
+  mask: linear-gradient(transparent 22%, black 34% 46%, transparent 58%);
+  transform: translate(-71%, -40%);
+  pointer-events: none;
+}
+@media (max-width: 767px), (prefers-reduced-motion: reduce) {
+  :root:has([data-gold-gate]) .threads-finale {
+    display: block;
   }
 }

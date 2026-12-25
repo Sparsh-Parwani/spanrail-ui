@@ -1,14 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Lamp } from "@/components/lamp";
+
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <div className="mx-auto flex min-h-[60dvh] max-w-3xl flex-col items-start justify-center gap-5 px-4 py-16">
-      <Lamp state="held" />
-      <h1 className="font-display text-[clamp(2.4rem,7vw,4.5rem)] font-semibold leading-[0.92] tracking-tight">Cue not found</h1>
-      <p className="max-w-xl text-ink-secondary">That page is not on the cue sheet. It may have moved, or the component name is misspelled.</p>
-      <Link href="/#cue-sheet" className="inline-flex min-h-11 items-center rounded-full border border-control bg-subtle px-4 text-ink-primary hover:border-line-hover">
-        Back to the cue sheet
+    <div className="shell flex min-h-[60dvh] flex-col items-start justify-center py-16">
+      <h1 className="display-h1">
+        Page not found<span className="text-spark">.</span>
+      </h1>
+      <p className="mt-4 text-ink-secondary">It may have moved, or the name is misspelled.</p>
+      <Link href="/#cue-sheet" className="btn-primary mt-7 min-h-[46px] px-6">
+        Browse components
       </Link>
     </div>
   );

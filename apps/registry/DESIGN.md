@@ -1,6 +1,6 @@
 ---
 name: Spanrail UI
-description: A stage manager's prompt book for AI governance components, run in an obsidian blackout, with a camera that flies down a rail through eight gates. Cyan is GO, spark orange is STANDBY.
+description: The Spanrail design system, carried over from spanrail.vercel.app. Dark ocean and amber, solid surfaces, medium-weight Plus Jakarta Sans.
 colors:
   canvas: "#050b0f"
   surface: "#0c161c"
@@ -12,147 +12,70 @@ colors:
   brand: "#2ea8d1"
   brand-text: "#4cc0e6"
   spark: "#f2994a"
-  pass: "#34d399"
-  fail: "#f87171"
-  edited: "#c084fc"
-  border-control: "#5e7685"
-  focus: "#4cc0e6"
 typography:
-  display:
-    fontFamily: "Big Shoulders Display Variable, Arial Narrow, ui-sans-serif, sans-serif"
-    fontSize: "clamp(2.4rem, 5.2vw, 4.2rem)"
-    fontWeight: 800
-    lineHeight: 0.92
-    letterSpacing: "-0.025em"
-  headline:
-    fontFamily: "Big Shoulders Display Variable, Arial Narrow, ui-sans-serif, sans-serif"
-    fontSize: "3rem"
-    fontWeight: 800
-    lineHeight: 1
-    letterSpacing: "-0.025em"
-  title:
-    fontFamily: "Plus Jakarta Sans Variable, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 600
-    lineHeight: 1.4
-  body:
-    fontFamily: "Plus Jakarta Sans Variable, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1rem"
-    fontWeight: 400
-    lineHeight: 1.6
-  label:
-    fontFamily: "JetBrains Mono Variable, ui-monospace, Menlo, Consolas, monospace"
-    fontSize: "0.75rem"
-    fontWeight: 400
-    lineHeight: 1.5
-    letterSpacing: "0.06em"
+  h1: { fontFamily: "Plus Jakarta Sans Variable", fontSize: "clamp(2.2rem, 4.8vw, 4.125rem)", fontWeight: 500, lineHeight: 1.06, letterSpacing: "-0.032em" }
+  h2: { fontFamily: "Plus Jakarta Sans Variable", fontSize: "clamp(1.68rem, 3vw, 2.5rem)", fontWeight: 500, lineHeight: 1.12, letterSpacing: "-0.028em" }
+  body: { fontFamily: "Plus Jakarta Sans Variable", fontSize: "1rem", fontWeight: 400, lineHeight: 1.6 }
+  mono: { fontFamily: "JetBrains Mono Variable", fontSize: "0.8125rem", fontWeight: 400 }
 rounded:
-  md: "6px"
-  lg: "8px"
-  full: "9999px"
+  card: "24px"
+  panel: "16px"
+  control: "9999px"
 spacing:
-  row: "20px"
-  gutter: "16px"
+  container: "1080px"
+  gutter: "16px / 24px / 32px"
+  nav: "56px, 64px from 768px"
   section: "80px"
-components:
-  button-ghost:
-    backgroundColor: "{colors.subtle}"
-    textColor: "{colors.ink-primary}"
-    rounded: "{rounded.md}"
-    height: "44px"
-    padding: "0 12px"
-  code-block:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink-primary}"
-    rounded: "{rounded.lg}"
-    padding: "12px"
-  cue-row:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink-primary}"
-    padding: "20px 0"
-  lamp-go:
-    textColor: "{colors.ink-secondary}"
-    typography: "{typography.label}"
-  lamp-standby:
-    textColor: "{colors.ink-secondary}"
-    typography: "{typography.label}"
 ---
 
-# Design System: Spanrail UI
+# Spanrail UI design system
 
-## Overview
-**Creative North Star: "The Prompt Book"**
+The source of truth for the look is the Spanrail site. Colors are the obsidian theme in `packages/tokens`; never write hex in components.
 
-Spanrail UI is a stage manager's prompt book run in a blackout. An agent proposes, a human calls the cue. The home page is one continuous move: a fixed WebGL scene puts the camera at the mouth of an entry ring, and scrolling flies it down a rail through eight gates. Each gate frames one live component. Spark orange means STANDBY, cyan means GO, and a gate turns cyan the moment its cue is called.
-
-The system refuses the dark-docs default of a centered hero over a grid of equal cards. The scene is not wallpaper: its rings, ticks and rail mark the same state the lamps do, and every particle is the two signal colors only. Docs pages stay flat and fast; the effect belongs to the home page.
-
-**Key Characteristics:**
-- Blackout ground (obsidian), borders as whispers, no shadows on the page. The only glow is the additive halo on a gate, and it carries state.
-- The home page is a scroll story: entry ring, then eight pinned cues, each framed by its own ring. Native scrolling only; no scroll hijacking.
-- Condensed display caps for headlines; a plain grotesk for reading; mono for cue numbers, commands and states.
-- State is always a word as well as a color: `[ STANDBY ]`, `[ GO ]`, `[ HELD ]`.
-- The site ships the obsidian theme only. The token package still defines obsidian, light and high-contrast over one set of semantic tokens (values fixed to match Spanrail Cloud), so installed components keep all three.
-
-## Colors
-One cyan accent, one orange accent, and status colors reserved for outcomes. Values above are the obsidian theme; light and high-contrast keep the same token names (see packages/tokens/tokens.json, 105 contrast pairs enforced at build).
-
-### Primary
-- **GO Cyan** (brand #2ea8d1, brand-text #4cc0e6): the called-GO state, primary links on hover, the cue rule that draws in when a row is called.
-### Secondary
-- **STANDBY Spark** (spark #f2994a): the waiting state and policy warnings only.
-### Neutral
-- **Blackout** (canvas #050b0f): page ground. **Surface** (#0c161c), **Subtle** (#14232b) and **Raised** (#1b2d37) step up for headers, buttons and selected rows.
-- **Ink** primary #f0f5f7, secondary #93a6b1, muted #788d99 (muted is for numerals and metadata, never for the only copy of a fact).
-### Named Rules
-**The Two Lights Rule.** Only cyan (GO) and orange (STANDBY) act as signal colors. Pass green, fail red and edited violet are outcomes inside components and validator output, never page chrome.
-**The Word Beside The Light Rule.** A lamp never appears without its state word.
-
-## Typography
-**Display Font:** Big Shoulders Display Variable (Arial Narrow fallback). **Body Font:** Plus Jakarta Sans Variable. **Label/Mono Font:** JetBrains Mono Variable.
-
-Plus Jakarta Sans carries both headings and long reading; headings are sentence case, never all caps. Surfaces are soft: 24-28px cards, pill buttons. Mono carries everything the machine says.
-
-### Hierarchy
-- **Display** (800, clamp 2.6rem to 6rem, 0.88, -0.025em, uppercase): page hero only.
-- **Headline** (800, 3rem, 1, uppercase): section titles on the home page and component names on docs pages (up to 3.75rem there).
-- **Title** (600, 1.25rem): cue names.
-- **Body** (400, 1rem to 1.125rem, 1.6, max 65ch): descriptions; docs tables run at 13px.
-- **Label** (mono 12 to 13px, +0.06em on lamp states): cue numbers, commands, lamp states.
+## Type
+Headings use `display-h1` and `display-h2` (weight 500, tight tracking, balanced). The hero headline ends in an amber full stop. Mono is for telemetry, commands and numbers. Sentence case everywhere.
 
 ## Layout
-A 1280px container (max-w-7xl) with 16px gutters. The hero is one centered column inside the entry ring (headline, one line of copy, two install commands, a standby lamp). Below it, from 1024px wide and 640px tall with motion allowed, the cue sheet is a sticky stage: a 400px text column and a demo panel up to 640px wide, with the active gate sized to ring the panel. On phones, short screens and under reduced motion the same eight cues are a plain ruled list and the scene is a backdrop only. The docs shell adds a sticky 256px cue-numbered sidebar at 1024px and up. Cue rows use 20px vertical padding and a number column of 40px (mobile) or 56px (sm and up). Content wraps; nothing scrolls horizontally at 360px.
+`shell` is the 1080px container with 16, 24 and 32px gutters. The header is `--nav-h` tall; anything sticky under it uses that variable.
 
-## Elevation & Depth
-Flat UI over a deep scene. Depth on the page is tonal (canvas, surface, subtle, raised) and a 1px whisper border; there are no shadows. The scene supplies the depth: fog, a vanishing point, and an additive halo on gates. Panels that sit over the canvas have solid fills, and nothing uses backdrop blur over WebGL. The sticky header is solid.
+## Surfaces
+`card`: solid surface, whisper border, 24px radius, `--shadow-card`. `--shadow-stage` is for the one large demo stage. Never backdrop blur over an animating canvas.
 
-## Shapes
-Panels and code blocks use an 8px radius, buttons 6px, lamps are round (3 states differ in shape as well as color: ring, filled dot, filled square). Cue rows are ruled lines, not boxes.
+## Controls
+`btn-primary` is the frost-white pill. `btn-secondary` is the quiet pill. Both are at least 44px tall. Focus is a 2px focus-colored outline.
 
-## Components
-### Gate (scene)
-A torus ring with a 72-tick dial. Dim until reached, orange and pulsing while it is next, cyan once its cue is called (when the camera starts to leave it). The active gate is scaled and the projection is offset so the rail converges on the demo panel inside it. One canvas, one context, `dpr` at most 1.25, no post-processing; it loads after idle, pauses when hidden, steps its own quality down on slow frames, and draws a single settled frame under reduced motion.
-### Cue Row
-The signature component: a number in mono, a title link (the whole row is the hit area), a one-line purpose, the install command in muted mono, and a lamp. A 1px cyan rule draws across the top edge when the row is called GO on scroll.
-### Lamp
-Ring and `[ STANDBY ]` in spark while waiting; filled cyan dot and `[ GO ]` when called; filled red square and `[ HELD ]` when rejected. Standby breathes (opacity), GO flashes once.
-### Code Block
-Canvas background, 8px radius, label bar with a Copy button (44px target). One-line commands wrap; multi-line code scrolls and is keyboard focusable.
-### Button (ghost)
-Subtle background, control border (#5e7685), 44px minimum height, 6px radius. Hover raises the border to the line-hover token. Focus is a 2px focus-colored outline with 2px offset.
-### Navigation
-Sticky solid header with display-face wordmark and text links at 44px height. Under 768px links collapse into a Menu button (aria-expanded) with a stacked panel.
+## Background
+A fixed ocean and amber gradient with React Bits Web Threads over it: 12 thin threads, ocean to amber, that all cross behind the gold gate. It shares Spanrail's palette but not its Ghost Fibers, so the site reads as an extension and not a copy. The crossing follows the gate on scroll, then rests near the top while the threads quieten, most behind the text column. It is the only WebGL context. The threads drift and carry pulses of light through the gate every few seconds; around the pointer they spread and ripple, and a click on empty page sends a pulse. The crossing itself never moves off the gate. Phones and reduced motion get a still (`public/threads.avif`, made by `pnpm --filter registry threads`) pinned to the gate and turned on phones; data saver, weak devices and software rendering get the gradient alone. `copy-shade` sits behind the hero copy: any text over the threads must keep 4.5:1 against the brightest thread.
 
-## Do's and Don'ts
-### Do:
-- **Do** pair every lamp with its state word and keep the order `[ STANDBY ]` then `[ GO ]`.
-- **Do** animate transform and opacity in the DOM, keep scrolling native (a sticky stage, never a hijacked wheel), and show everything lit under reduced motion or without JS.
-- **Do** use token utilities (`bg-surface`, `text-ink-secondary`, `border-line`) so installed components keep all three themes.
-- **Do** keep text readable over the canvas: solid panels for dense content, short text only over open scene.
-- **Do** keep targets at 44px and body inputs at 16px.
-### Don't:
-- **Don't** dim text with opacity while a cue waits: it drops below 4.5:1 (axe fails).
-- **Don't** add eyebrows or kickers above headlines.
-- **Don't** put shadows, gradients, glass or blur on any surface. Glow exists only as a gate's state halo.
-- **Don't** use palette colors or hex values; the MCP `validate_usage` rule flags them.
-- **Don't** nest bordered cards inside bordered cards on the page shell (component demos keep their own card).
+## Hero
+Copy left (a short headline and one line under it, no status text), the gold gate right, then one full-width stage card with the live Approval gate, as on the Spanrail site. The gate is the old brain's node-and-line look drawn on a 2D canvas (no WebGL context). Approving the demo swings its doors open; rejecting turns it crimson; the mesh swells and lights up under the cursor, as the brain did; drag turns it.
+
+## Components carousel
+React Bits Depth Carousel, adapted: the names on the left as a hairline index list with an ocean marker (the old CapabilitiesGrid look), and a deck of equal cards: the front one runs the real component, three more recede behind it as pictures. Cards move like flash cards: out to the left, over, and behind the pile, one for every name passed. Depth is a dark overlay, never blur. A card always shows its whole component, never cropped or scrolled inside; give a demo that is too tall or too empty a `compact` case instead. Drag from the title bar only, and never capture the wheel. Pictures come from `pnpm --filter registry thumbs`.
+
+## Proof band
+One solid `card` split by hairlines, never separate boxes: label, large mono number, one short caption, then a picture that fills the cell. Every picture draws one mark per thing counted, so it adds up to its number; no plain bar charts. Show the real thing where there is one: real keys, real tool names, real theme colors. Ocean is the default mark and amber is the exception. Every figure is counted at build in `lib/metrics.ts`; none is typed by hand.
+
+## Agents section
+Index list left, stage right, as in the old CapabilitiesGrid, with the steps joined by a line of numbered nodes that fills down to the selected one. On wide screens the scroll plays it from 1 to 4. The stage shows the real output of one MCP call, made at build in `lib/agent-run.ts`: never write a result by hand. Errors sit under the line that caused them, like an editor. Red and green always come with a sign or a word.
+
+## Install
+One `card` split by a hairline: eight large toggle tiles with the component sketches, then the command they build beside the setup code. The card never changes size: room for the longest command is always held. Picked tiles have an ocean border and a check, never color alone.
+
+## Footer
+Plain link columns on the page background, as on the Spanrail site, then "Spanrail UI." at the full width of the container with an amber full stop that answers the hero's. The threads cross behind it as they cross behind the gate. Small print sits on a solid strip below, never over the threads.
+
+## Scroll story
+The deck of components and the agent run pin on wide screens and move one step per stretch of scroll; everything else scrolls normally. The scroll is never captured, and a step picked by hand always wins. The threads carry the mood: narrow while stopped, calm while checked, amber when rejected, bright when shipped. No chapter rail or progress bar.
+
+## Social card
+A photograph of the real hero, made by `pnpm --filter registry card`. Regenerate it whenever the hero changes; never draw a separate one.
+
+## Navigation
+Clear at the top of the page, solid with a hairline after 24px of scroll. Links are centred from 768px. Below that a Menu button opens the staggered panel (React Bits, adapted), which makes the page behind it inert.
+
+## Copy
+Short, crisp, to the point. One line where possible. No explanatory paragraphs and no status filler.
+
+## Motion
+GSAP, transform only. Text is never dimmed with opacity. Scrolling stays native. Reduced motion shows every state settled.

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const root = join(__dirname, "..");
-const FORBIDDEN = /vendor\/|react-bits|SpotlightCard/i;
+const FORBIDDEN = /vendor\/|react-bits|SplitText|split-text|StaggeredMenu|staggered-menu|WebThreads|web-threads|DepthCarousel|depth-carousel/i;
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

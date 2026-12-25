@@ -7,6 +7,16 @@ import { MAX_CODE_CHARS } from "./limits";
 
 export const VERSION = "0.1.0";
 
+/** Every tool the server registers, with its inputs. server.test.ts checks this list against the running server. */
+export const TOOL_INPUTS = {
+  list_components: [],
+  get_component: ["name"],
+  suggest_component: ["intent"],
+  validate_usage: ["code"],
+  get_tokens: ["theme"],
+  check_contrast: ["fg", "bg", "theme"],
+} as const;
+
 type Result = { content: { type: "text"; text: string }[]; isError?: boolean };
 const json = (v: unknown): Result => ({ content: [{ type: "text", text: JSON.stringify(v) }] });
 

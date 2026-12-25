@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { catalog } from "@spanrail/catalog";
 import { expect, test, type Page } from "@playwright/test";
+import { live } from "./live";
 
 const THEMES = ["obsidian"] as const;
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -9,6 +10,7 @@ const PAGES = ["/", ...catalog.map((c) => `/components/${c.name}`)];
 async function open(page: Page, path: string, theme: string) {
   await page.goto(path);
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+  await live(page);
 }
 
 async function scan(page: Page) {

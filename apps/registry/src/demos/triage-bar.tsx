@@ -29,7 +29,7 @@ export default function TriageBarDemo() {
           </li>
         ))}
       </ul>
-      <p className="text-[12px] text-ink-secondary">Press J, K, A, E, R. Shortcuts pause while you type in a field.</p>
+      <p className="text-[12px] text-ink-secondary">Or press J, K, A, E, R.</p>
     </div>
   );
 }

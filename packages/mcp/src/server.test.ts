@@ -1,7 +1,7 @@
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { catalog } from "@spanrail/catalog";
-import { createServer } from "./server";
+import { createServer, TOOL_INPUTS } from "./server";
 
 let client: Client;
 const text = (r: unknown) => ((r as { content: { text: string }[] }).content[0]?.text ?? "");
@@ -23,6 +23,7 @@ describe("MCP round trip (in-memory)", () => {
   it("advertises the six tools as read-only", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(["check_contrast", "get_component", "get_tokens", "list_components", "suggest_component", "validate_usage"]);
+    expect(Object.fromEntries(tools.map((t) => [t.name, Object.keys(t.inputSchema.properties ?? {})]))).toEqual(TOOL_INPUTS);
     for (const t of tools) expect(t.annotations?.readOnlyHint, t.name).toBe(true);
   });
 

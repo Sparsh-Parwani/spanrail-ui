@@ -27,28 +27,28 @@ export default async function ComponentPage({ params }: { params: Promise<{ name
     <article className="max-w-3xl space-y-10">
       <header className="space-y-3">
         <p className="font-mono text-[13px] text-ink-secondary">Cue {String(catalog.findIndex((c) => c.name === meta.name) + 1).padStart(2, "0")} of {String(catalog.length).padStart(2, "0")}</p>
-        <h1 className="font-display text-6xl font-semibold leading-[0.9] tracking-tight">{meta.title}</h1>
+        <h1 className="display-h1">{meta.title}</h1>
         <p className="text-ink-secondary">{meta.purpose}</p>
       </header>
 
       <section aria-labelledby="demo" className="space-y-3">
-        <h2 id="demo" className="font-display text-3xl font-semibold tracking-tight">
+        <h2 id="demo" className="text-2xl font-medium tracking-[-0.02em]">
           Live demo
         </h2>
-        <div className="rounded-2xl border border-line bg-canvas p-4">
+        <div className="card p-4">
           <Demo name={meta.name} />
         </div>
       </section>
 
       <section aria-labelledby="install" className="space-y-3">
-        <h2 id="install" className="font-display text-3xl font-semibold tracking-tight">
+        <h2 id="install" className="text-2xl font-medium tracking-[-0.02em]">
           Install
         </h2>
         <CodeBlock label="Terminal" code={installCommand(meta.name)} />
       </section>
 
       <section aria-labelledby="usage" className="space-y-3">
-        <h2 id="usage" className="font-display text-3xl font-semibold tracking-tight">
+        <h2 id="usage" className="text-2xl font-medium tracking-[-0.02em]">
           Usage
         </h2>
         {meta.examples.valid.map((e) => (
@@ -75,7 +75,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ name
       </section>
 
       <section aria-labelledby="props" className="space-y-3">
-        <h2 id="props" className="font-display text-3xl font-semibold tracking-tight">
+        <h2 id="props" className="text-2xl font-medium tracking-[-0.02em]">
           Props
         </h2>
         <div role="region" aria-label="Props table" tabIndex={0} className="overflow-x-auto rounded-2xl border border-line">
@@ -85,15 +85,19 @@ export default async function ComponentPage({ params }: { params: Promise<{ name
               <tr>
                 <th scope="col" className={th}>Prop</th>
                 <th scope="col" className={th}>Type</th>
-                <th scope="col" className={th}>Required</th>
+                <th scope="col" className={`${th} max-sm:hidden`}>Required</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {rows.map((r) => (
                 <tr key={r.name}>
-                  <th scope="row" className="px-3 py-2 text-left font-mono font-medium">{r.name}</th>
-                  <td className="px-3 py-2 font-mono text-ink-secondary">{r.type}</td>
-                  <td className="px-3 py-2">{r.required ? "Yes" : "No"}</td>
+                  {/* Phones have no room for the last column, so optional props carry TypeScript's question mark there. */}
+                  <th scope="row" className="px-3 py-2 text-left font-mono font-medium">
+                    {r.name}
+                    <span className="sm:hidden">{r.required ? <span className="sr-only"> (required)</span> : "?"}</span>
+                  </th>
+                  <td className="px-3 py-2 font-mono text-ink-secondary max-sm:[overflow-wrap:anywhere]">{r.type}</td>
+                  <td className="px-3 py-2 max-sm:hidden">{r.required ? "Yes" : "No"}</td>
                 </tr>
               ))}
             </tbody>
@@ -102,7 +106,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ name
       </section>
 
       <section aria-labelledby="a11y" className="space-y-3">
-        <h2 id="a11y" className="font-display text-3xl font-semibold tracking-tight">
+        <h2 id="a11y" className="text-2xl font-medium tracking-[-0.02em]">
           Accessibility
         </h2>
         <p className="text-[13px] text-ink-secondary">{meta.a11y.pattern}</p>
@@ -129,7 +133,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ name
       </section>
 
       <section aria-labelledby="mistakes" className="space-y-3">
-        <h2 id="mistakes" className="font-display text-3xl font-semibold tracking-tight">
+        <h2 id="mistakes" className="text-2xl font-medium tracking-[-0.02em]">
           Common mistakes
         </h2>
         <ul className="space-y-3">

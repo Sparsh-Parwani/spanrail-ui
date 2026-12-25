@@ -1,21 +1,23 @@
-const DEMOS: Record<string, () => Promise<{ default: React.ComponentType }>> = {
-  "approval-gate": () => import("./approval-gate"),
-  "triage-bar": () => import("./triage-bar"),
-  "tool-waterfall": () => import("./tool-waterfall"),
-  "streaming-form": () => import("./streaming-form"),
-  "citation-inspector": () => import("./citation-inspector"),
-  "autonomy-slider": () => import("./autonomy-slider"),
-  "secret-field": () => import("./secret-field"),
-  "optimistic-toast": () => import("./optimistic-toast"),
-};
+"use client";
+
+import dynamic from "next/dynamic";
 
 /**
- * Server component that renders one component's live demo. Each demo is its own client module, so a
- * component page ships only the JavaScript for the demo it shows.
+ * Loaded from the client on purpose. Chosen in a server component, every demo's code would ship with every component page;
+ * this way a page is rendered with its demo and downloads only that one. The imports have to be written out for Next to see them.
  */
-export async function Demo({ name }: { name: string }) {
-  const load = Object.hasOwn(DEMOS, name) ? DEMOS[name] : undefined;
-  if (!load) return <p className="text-[13px] text-ink-secondary">No demo for this component.</p>;
-  const { default: Component } = await load();
-  return <Component />;
+const DEMOS: Record<string, React.ComponentType> = {
+  "approval-gate": dynamic(() => import("./approval-gate")),
+  "triage-bar": dynamic(() => import("./triage-bar")),
+  "tool-waterfall": dynamic(() => import("./tool-waterfall")),
+  "streaming-form": dynamic(() => import("./streaming-form")),
+  "citation-inspector": dynamic(() => import("./citation-inspector")),
+  "autonomy-slider": dynamic(() => import("./autonomy-slider")),
+  "secret-field": dynamic(() => import("./secret-field")),
+  "optimistic-toast": dynamic(() => import("./optimistic-toast")),
+};
+
+export function Demo({ name }: { name: string }) {
+  const Live = DEMOS[name];
+  return Live ? <Live /> : null;
 }

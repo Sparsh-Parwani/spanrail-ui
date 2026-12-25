@@ -1,12 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { StreamingForm } from "@/registry/spanrail/streaming-form/streaming-form";
+import { StreamingForm, type StreamingField } from "@/registry/spanrail/streaming-form/streaming-form";
 import { btn } from "./shared";
 
-const STREAM = '{"orderId":"ord_1042","amountCents":48000,"reason":"damaged","notify":true}';
+const FULL = '{"orderId":"ord_1042","amountCents":48000,"reason":"damaged","notify":true}';
+const SHORT = '{"orderId":"ord_1042","amountCents":48000}';
 
-export default function StreamingFormDemo() {
+const FIELDS: StreamingField[] = [
+  { name: "orderId", label: "Order ID", type: "string", required: true },
+  { name: "amountCents", label: "Amount (cents)", type: "number", required: true, description: "Agent proposed this amount." },
+  { name: "reason", label: "Reason", type: "enum", options: ["damaged", "late", "other"] },
+  { name: "notify", label: "Notify customer", type: "boolean" },
+];
+
+/** `compact` shows the first two fields only. */
+export default function StreamingFormDemo({ compact = false }: { compact?: boolean }) {
+  const STREAM = compact ? SHORT : FULL;
   const [n, setN] = useState(STREAM.length);
   const [sent, setSent] = useState("");
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
@@ -24,12 +34,7 @@ export default function StreamingFormDemo() {
         Replay stream
       </button>
       <StreamingForm
-        fields={[
-          { name: "orderId", label: "Order ID", type: "string", required: true },
-          { name: "amountCents", label: "Amount (cents)", type: "number", required: true, description: "Agent proposed this amount." },
-          { name: "reason", label: "Reason", type: "enum", options: ["damaged", "late", "other"] },
-          { name: "notify", label: "Notify customer", type: "boolean" },
-        ]}
+        fields={compact ? FIELDS.slice(0, 2) : FIELDS}
         partialJson={STREAM.slice(0, Math.min(n, STREAM.length))}
         streaming={streaming}
         onSubmit={(v) => setSent(JSON.stringify(v))}

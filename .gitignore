@@ -13,5 +13,6 @@ test-results/
 registry.json
 **/public/r/
 
-.vercel
-.env*
+# design tool notes, and a file next dev writes
+.impeccable/
+apps/registry/AGENTS.md
