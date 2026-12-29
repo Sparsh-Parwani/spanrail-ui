@@ -19,7 +19,7 @@ Resources: `spanrail://llms.txt` and `spanrail://components/{name}`.
 
 ## Use
 
-Local (stdio), once published to npm:
+Local (stdio):
 
 ```bash
 claude mcp add spanrail -- npx -y @spanrail/mcp
@@ -29,7 +29,7 @@ claude mcp add spanrail -- npx -y @spanrail/mcp
 { "mcpServers": { "spanrail": { "command": "npx", "args": ["-y", "@spanrail/mcp"] } } }
 ```
 
-Remote (Streamable HTTP, stateless), once the registry app is deployed:
+Remote (Streamable HTTP, stateless):
 
 ```bash
 claude mcp add --transport http spanrail https://spanrail-ui.vercel.app/mcp

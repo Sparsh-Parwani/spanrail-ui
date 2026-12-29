@@ -1,6 +1,6 @@
 {
   "name": "@spanrail/mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server for the Spanrail UI registry: component contracts, token lookup, contrast checks and usage validation for coding agents.",
   "license": "MIT",
   "author": "Sparsh Parwani",

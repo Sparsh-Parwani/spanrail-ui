@@ -5,7 +5,7 @@ import { z } from "zod";
 import { checkContrast, getComponent, getTokens, listComponents, suggestComponent, ToolError } from "./tools";
 import { MAX_CODE_CHARS } from "./limits";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 /** Every tool the server registers, with its inputs. server.test.ts checks this list against the running server. */
 export const TOOL_INPUTS = {

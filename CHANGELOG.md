@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-29)
+
+### `@spanrail/mcp`
+- **Breaking:** `validateUsage` is now async, because it loads the TypeScript compiler on first use. Callers must `await` it.
+- Exports `TOOL_INPUTS`, the input names of every tool.
 
 ### Security
 - `validate_usage`: class scanning is linear-time (a 20k-character run of `a:` no longer blocks for over a second), results are capped at 200 issues, and absurdly nested input returns a tool error.
@@ -17,7 +21,6 @@
 - Faster: a component page loads only its own demo (about 60 KB less JavaScript), and the home page no longer fetches demo code it does not run.
 - Copy buttons show "Copied". The phone menu closes and the section highlight follows when the page changes. A second demo key on the Secret field page can be revealed.
 - Removed the theme switcher; the site is obsidian only (the token package still ships three themes).
-- `@spanrail/mcp`: exports `TOOL_INPUTS`, the input names of every tool. `validateUsage` is now async (it loads the TypeScript compiler lazily). Callers must `await` it.
 
 ## 0.1.0
 
