@@ -11,6 +11,8 @@
 
 [Live docs](https://spanrail-ui.vercel.app) · [Components](#components) · [Install](#install) · [For coding agents](#for-coding-agents) · [Spanrail Cloud](https://github.com/Sparsh-Parwani/spanrail-cloud)
 
+Designed and built by Sparsh Parwani, full-stack design engineer. [Portfolio](https://sparshparwaniportfolio.vercel.app) · [Case study](https://sparshparwaniportfolio.vercel.app/work/spanrail-ui)
+
 </div>
 
 ---
